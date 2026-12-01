@@ -60,6 +60,9 @@ export default function QuizRunner({ session }: { session: Session }) {
           {session.index + 1} / {session.questions.length}
         </span>
       </div>
+      <div className="progress" aria-hidden="true">
+        <i style={{ width: `${(session.index / session.questions.length) * 100}%` }} />
+      </div>
       <div className={`prompt ${promptSide}`}>
         <span>{question.prompt}</span>
         {graded && (
