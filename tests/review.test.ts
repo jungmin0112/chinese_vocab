@@ -189,7 +189,7 @@ describe("학습 중인 카드는 시각이 되면 다시 나온다", () => {
 
 describe("쿨타임 문구 (cooldown_text)", () => {
   it("신규", () => {
-    expect(cooldownText(emptyRec(), NOW)).toBe("지금 가능 (0/3)");
+    expect(cooldownText(emptyRec(), NOW)).toBe("가능 (0/3)");
     expect(kindOf(emptyRec())).toBe("신규");
   });
 
@@ -210,9 +210,9 @@ describe("쿨타임 문구 (cooldown_text)", () => {
   it("시간이 지나면 지금 가능과 출제 횟수", () => {
     const later = at(NOW, min(6));
     let words = [wordWith("w", learningRec(NOW, "again"))];
-    expect(cooldownText(words[0].cards.pinyin_meaning, later)).toBe("지금 가능 (0/3)");
+    expect(cooldownText(words[0].cards.pinyin_meaning, later)).toBe("가능 (0/3)");
     words = markAsked(words, [{ wordId: "w", direction: "pinyin_meaning" }], later);
-    expect(cooldownText(words[0].cards.pinyin_meaning, later)).toBe("지금 가능 (1/3)");
+    expect(cooldownText(words[0].cards.pinyin_meaning, later)).toBe("가능 (1/3)");
   });
 
   it("하루 한도를 채우면 오늘은 끝", () => {

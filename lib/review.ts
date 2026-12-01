@@ -207,7 +207,7 @@ function waitText(due: Date, now: Date): string {
 
 /**
  * 다음 출제까지의 쿨타임 문구 (영어 단어장 cooldown_text와 같음).
- * 5분 뒤 / 3일 뒤 (12/01) / 지금 가능 (1/3) / 오늘은 끝 (3/3)
+ * 5분 뒤 / 3일 뒤 (12/01) / 가능 (1/3) / 오늘은 끝 (3/3)
  */
 export function cooldownText(rec: CardRecord, now: Date): string {
   const today = todayKst(now);
@@ -222,7 +222,7 @@ export function cooldownText(rec: CardRecord, now: Date): string {
     return waitText(card.due, now);
   }
   if (asked >= MAX_PER_DAY) return `오늘은 끝 (${asked}/${MAX_PER_DAY})`;
-  return `지금 가능 (${asked}/${MAX_PER_DAY})`;
+  return `가능 (${asked}/${MAX_PER_DAY})`;
 }
 
 /** 결과 표의 다음 복습: 학습 중이면 '5분 뒤', 복습 단계면 날짜, 신규면 '-'. */
