@@ -1,7 +1,6 @@
-/** 영어 단어장 test_quiz_review.py의 퀴즈 테스트를 옮긴 것 + 3방향·필터·이어풀기. */
+/** 영어 단어장 test_quiz_review.py의 퀴즈 테스트를 옮긴 것 + 6방향(모두 객관식)·필터·이어풀기. */
 import { describe, expect, it } from "vitest";
 import {
-  chooseMode,
   currentQuestion,
   cycleFilter,
   dropDeleted,
@@ -15,6 +14,7 @@ import {
   pickRating,
   rateCurrent,
   summarize,
+  sideText,
   type Question,
   type Session,
 } from "@/lib/quiz";
@@ -39,13 +39,6 @@ const seeded = (seed: number) => {
 function word(id: string, hanzi: string, pinyin: string, meanings: string[], unitIds: string[] = []): Word {
   return { ...makeWord(id, {}, meanings), hanzi, pinyin, unitIds };
 }
-const shortQ = (direction: Direction, answers: string[]): Question => ({
-  type: "short",
-  ref: { wordId: "x", direction },
-  prompt: "",
-  answers,
-});
-
 const FIVE = [
   word("apple", "苹果", "píng guǒ", ["사과"]),
   word("book", "书", "shū", ["책"]),
@@ -54,63 +47,84 @@ const FIVE = [
   word("school", "学校", "xué xiào", ["학교"]),
 ];
 
-describe("주관식 채점 (check_answer)", () => {
-  const q = (answers: string[]) => shortQ("pinyin_meaning", answers);
-  it("정확히 같으면 정답, 띄어쓰기 무시, 여러 뜻 중 하나", () => {
-    expect(grade(q(["사과"]), "사과")).toBe(true);
-    expect(grade(q(["달려 가다"]), "달려가다")).toBe(true);
-    expect(grade(q(["달려가다"]), "  달려 가다 ")).toBe(true);
-    expect(grade(q(["달리다", "뛰다"]), "뛰다")).toBe(true);
-  });
-  it("빈 답, 등록되지 않은 동의어는 오답", () => {
-    expect(grade(q(["사과"]), "")).toBe(false);
-    expect(grade(q(["사과"]), "   ")).toBe(false);
-    expect(grade(q(["달리다"]), "뛰다")).toBe(false);
-  });
-  it("병음 주관식은 성조까지 맞아야 하고 숫자 입력도 정답", () => {
-    const p = shortQ("hanzi_pinyin", ["nǐ hǎo"]);
-    expect(grade(p, "nǐ hǎo")).toBe(true);
-    expect(grade(p, "ni3 hao3")).toBe(true);
-    expect(grade(p, "ni hao")).toBe(false);
-    expect(grade(p, "ni2 hao3")).toBe(false);
-    expect(grade(p, "")).toBe(false);
-  });
-});
-
 describe("객관식 (make_choices)", () => {
-  it("단어가 4개 이상이면 객관식", () => {
-    expect(chooseMode(4)).toBe("choice");
-    expect(chooseMode(3)).toBe("short");
-  });
-
   it("보기는 4개이고 정답이 하나 들어 있다", () => {
     const made = makeChoices(FIVE[2], "hanzi_meaning", FIVE, seeded(1))!;
     expect(made.choices).toHaveLength(4);
     expect(new Set(made.choices).size).toBe(4);
     expect(made.choices.filter((c) => c === made.correct)).toHaveLength(1);
-    expect(["달리다", "뛰다"]).toContain(made.correct);
+    expect(made.correct).toBe("달리다, 뛰다");
   });
 
   it("오답 보기에 같은 단어의 다른 뜻이 들어가지 않는다", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const made = makeChoices(FIVE[2], "pinyin_meaning", FIVE, seeded(seed))!;
       const others = made.choices.filter((c) => c !== made.correct);
-      expect(others).not.toContain("달리다");
-      expect(others).not.toContain("뛰다");
+      expect(others.some((c) => c.includes("달리다") || c.includes("뛰다"))).toBe(false);
     }
   });
 
-  it("다른 뜻이 모자라면 주관식으로 바꾼다", () => {
-    const same = [0, 1, 2, 3].map((i) => word(`w${i}`, "字", `zi${i}`, ["같은뜻"]));
+  it("오답 보기가 모자라면 있는 만큼만(2~3개), 하나도 없으면 null이고 문제를 만들지 않는다", () => {
+    const three = FIVE.slice(0, 3);
+    const made = makeChoices(three[0], "pinyin_meaning", three, seeded(1))!;
+    expect(made.choices).toHaveLength(3);
+    const same = [0, 1, 2, 3].map((i) => word(`w${i}`, `字${i}`, `zi${i}`, ["같은뜻"]));
     expect(makeChoices(same[0], "hanzi_meaning", same, seeded(1))).toBeNull();
     const qs = makeQuestions(same.map((w) => ({ wordId: w.id, direction: "hanzi_meaning" as const })), same, seeded(1));
-    expect(qs.every((q) => q.type === "short")).toBe(true);
+    expect(qs).toHaveLength(0);
+    expect(makeQuestions([{ wordId: "apple", direction: "pinyin_meaning" }], [FIVE[0]], seeded(1))).toHaveLength(0);
   });
 
-  it("단어가 3개 이하면 전부 주관식, 충분하면 전부 객관식", () => {
-    const refs = (ws: Word[]) => ws.map((w) => ({ wordId: w.id, direction: "pinyin_meaning" as const }));
-    expect(makeQuestions(refs(FIVE.slice(0, 3)), FIVE.slice(0, 3), seeded(1)).every((q) => q.type === "short")).toBe(true);
-    expect(makeQuestions(refs(FIVE), FIVE, seeded(1)).every((q) => q.type === "choice")).toBe(true);
+  it("모든 문제는 객관식", () => {
+    const refs = FIVE.flatMap((w) => DIRECTIONS.map((direction) => ({ wordId: w.id, direction })));
+    const qs = makeQuestions(refs, FIVE, seeded(1));
+    expect(qs).toHaveLength(30);
+    expect(qs.every((q) => q.type === "choice" && q.choices.length === 4)).toBe(true);
+  });
+
+  it("뜻이 하나라도 겹치는 단어는 오답 보기로 쓰지 않는다 (뜻이 정답일 때)", () => {
+    const words = [
+      ...FIVE,
+      word("jump", "跳", "tiào", ["뛰다", "점프하다"]),
+    ];
+    for (let seed = 1; seed <= 30; seed++) {
+      const made = makeChoices(words[2], "hanzi_meaning", words, seeded(seed))!;
+      expect(made.choices).not.toContain("뛰다, 점프하다");
+    }
+  });
+
+  it("뜻이 겹치는 단어는 오답 보기로 쓰지 않는다 (뜻이 문제일 때)", () => {
+    const words = [...FIVE, word("jump", "跳", "tiào", ["뛰다", "점프하다"])];
+    for (let seed = 1; seed <= 30; seed++) {
+      const made = makeChoices(words[2], "meaning_hanzi", words, seeded(seed))!;
+      expect(made.correct).toBe("跑");
+      expect(made.choices).not.toContain("跳");
+    }
+  });
+
+  it("문제가 같은 단어(동음이의어)는 오답 보기로 쓰지 않는다", () => {
+    const words = [...FIVE, word("ta1", "他", "tā", ["그"]), word("ta2", "她", "tā", ["그녀"])];
+    for (let seed = 1; seed <= 30; seed++) {
+      const made = makeChoices(words[5], "pinyin_meaning", words, seeded(seed))!;
+      expect(made.correct).toBe("그");
+      expect(made.choices).not.toContain("그녀");
+      const h = makeChoices(words[5], "pinyin_hanzi", words, seeded(seed))!;
+      expect(h.choices).not.toContain("她");
+    }
+  });
+
+  it("간화자 보기는 글자 수가 같은 것을 먼저 뽑는다", () => {
+    const words = [
+      word("a", "你好", "nǐ hǎo", ["안녕"]),
+      word("b", "谢谢", "xiè xie", ["고마워"]),
+      word("c", "学校", "xué xiào", ["학교"]),
+      word("d", "老师", "lǎo shī", ["선생님"]),
+      word("e", "书", "shū", ["책"]),
+    ];
+    for (let seed = 1; seed <= 20; seed++) {
+      const made = makeChoices(words[0], "meaning_hanzi", words, seeded(seed))!;
+      expect(made.choices.every((c) => [...c].length === 2)).toBe(true);
+    }
   });
 
   it("객관식 채점", () => {
@@ -157,17 +171,24 @@ describe("객관식 (make_choices)", () => {
   });
 });
 
-describe("3방향 문제의 질문과 정답", () => {
-  const w = word("w", "你好", "nǐ hǎo", ["안녕하세요"]);
-  const q = (direction: Direction) => makeQuestions([{ wordId: "w", direction }], [w], seeded(1))[0];
-  it("병음→뜻은 병음을 묻고 뜻이 정답", () => {
-    expect(q("pinyin_meaning")).toMatchObject({ prompt: "nǐ hǎo", answers: ["안녕하세요"] });
+describe("6방향 문제의 질문과 정답", () => {
+  const w = word("w", "你好", "nǐ hǎo", ["안녕하세요", "안녕"]);
+  const all = [w, ...FIVE];
+  const q = (direction: Direction) => makeQuestions([{ wordId: "w", direction }], all, seeded(1))[0];
+  it.each([
+    ["pinyin_meaning", "nǐ hǎo", "안녕하세요, 안녕"],
+    ["hanzi_meaning", "你好", "안녕하세요, 안녕"],
+    ["hanzi_pinyin", "你好", "nǐ hǎo"],
+    ["meaning_hanzi", "안녕하세요, 안녕", "你好"],
+    ["meaning_pinyin", "안녕하세요, 안녕", "nǐ hǎo"],
+    ["pinyin_hanzi", "nǐ hǎo", "你好"],
+  ] as [Direction, string, string][])("%s: 문제 %s, 정답 %s", (direction, prompt, correct) => {
+    const made = q(direction);
+    expect(made).toMatchObject({ type: "choice", prompt, correct, answers: [correct] });
+    expect(made.choices).toContain(correct);
   });
-  it("간화자→뜻은 간화자를 묻고 뜻이 정답", () => {
-    expect(q("hanzi_meaning")).toMatchObject({ prompt: "你好", answers: ["안녕하세요"] });
-  });
-  it("간화자→병음은 간화자를 묻고 병음이 정답", () => {
-    expect(q("hanzi_pinyin")).toMatchObject({ prompt: "你好", answers: ["nǐ hǎo"] });
+  it("sideText: 뜻은 쉼표로 잇는다", () => {
+    expect(sideText(w, "meaning")).toBe("안녕하세요, 안녕");
   });
 });
 
@@ -263,7 +284,7 @@ describe("퀴즈 한 판의 진행", () => {
   });
 
   it("신규 퀴즈 세션은 신규만 골라 출제 횟수를 올린다", () => {
-    const six = [0, 1, 2, 3, 4, 5].map((i) => word(`n${i}`, "字", `zi`, [`뜻${i}`]));
+    const six = [0, 1, 2, 3, 4, 5].map((i) => word(`n${i}`, "字", `zi${i}`, [`뜻${i}`]));
     const { session, words } = newSession(six, { mode: "new", directions: ["pinyin_meaning"], now: NOW })!;
     expect(session.questions).toHaveLength(6);
     expect(words.every((w) => w.cards.pinyin_meaning.askedCount === 1)).toBe(true);
@@ -274,7 +295,13 @@ describe("퀴즈 한 판의 진행", () => {
     const keys = session.questions.map((q) => `${q.ref.wordId}:${q.ref.direction}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).toHaveLength(15);
+    expect(session.questions.every((q) => q.type === "choice")).toBe(true);
     expect(session.questions.filter((q) => q.ref.wordId === "apple").length).toBeGreaterThan(1);
+  });
+
+  it("보기를 만들 수 없는 카드는 출제하지 않고 출제 횟수도 올리지 않는다", () => {
+    const one = [word("apple", "苹果", "píng guǒ", ["사과"])];
+    expect(newSession(one, { mode: "basic", directions: ["pinyin_meaning"], now: NOW })).toBeNull();
   });
 
   it("필터·단원 퀴즈: 후보 단어만 출제하고, 보기는 전체 단어에서 뽑는다", () => {

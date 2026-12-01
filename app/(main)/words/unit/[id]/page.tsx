@@ -6,6 +6,7 @@ import { useApp } from "@/components/app-context";
 import LoadFailed from "@/components/load-failed";
 import { useNow } from "@/components/use-now";
 import { useUnitQuiz } from "@/components/use-unit-quiz";
+import TableViewPicker, { useTableView } from "@/components/table-view-picker";
 import WordTable from "@/components/word-table";
 
 export default function UnitPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,6 +14,7 @@ export default function UnitPage({ params }: { params: Promise<{ id: string }> }
   const { units, loaded, loadError, reload } = useApp();
   const now = useNow();
   const unitQuiz = useUnitQuiz();
+  const [tableView, setTableView] = useTableView();
 
   if (!loaded) return <p className="muted">불러오는 중…</p>;
   if (loadError) return <LoadFailed onRetry={reload} />;
@@ -32,7 +34,10 @@ export default function UnitPage({ params }: { params: Promise<{ id: string }> }
         )}
       </div>
       {unit ? (
-        <WordTable words={unitQuiz.unitWords(id)} now={now} empty="이 단원에 단어가 없어요." />
+        <>
+          <TableViewPicker view={tableView} onChange={setTableView} />
+          <WordTable words={unitQuiz.unitWords(id)} now={now} view={tableView} empty="이 단원에 단어가 없어요." />
+        </>
       ) : (
         <p className="empty">단원이 지워졌거나 없는 주소예요.</p>
       )}

@@ -73,7 +73,7 @@ export function createFakeDb(): Db {
           pinyin,
           meanings: added,
           createdAt: stamp(),
-          cards: { hanzi_meaning: { ...empty }, pinyin_meaning: { ...empty }, hanzi_pinyin: { ...empty } },
+          cards: Object.fromEntries(DIRECTIONS.map((d) => [d, { ...empty }])) as Record<Direction, StoredRec>,
         };
         s.words.push(word);
         status = "created";
