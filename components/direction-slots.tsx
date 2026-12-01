@@ -3,10 +3,11 @@
 /**
  * 퀴즈 방향 고르기: 위의 성분 3개 [뜻] [한어병음] [간화자]를 아래 [문제] ⇨ [정답] 칸으로 끌어다 넣는다.
  * 폰에서 끌기가 불편할 때를 위해 누르기도 된다: 성분을 누르면 다음 빈칸에, 이미 칸에 있으면 빠진다. 칸을 누르면 비운다.
- * 빈칸은 "아무거나" (둘 다 비면 6방향 섞기).
+ * 빈칸은 "랜덤" (둘 다 비면 6방향 섞기).
  */
 import { useRef, useState } from "react";
-import { SIDE_NAME, SIDE_SYMBOL } from "@/lib/quiz";
+import { SideIcon } from "@/components/icons";
+import { SIDE_NAME } from "@/lib/quiz";
 import { placeSide, type QuizSlots } from "@/lib/session-store";
 import type { Side } from "@/lib/types";
 
@@ -26,16 +27,16 @@ interface Drag {
 function Piece({ side }: { side: Side }) {
   return (
     <>
-      <span className="piece-sym">{SIDE_SYMBOL[side]}</span>
+      <SideIcon side={side} />
       <span className="piece-name">{SIDE_NAME[side]}</span>
     </>
   );
 }
 
 export function slotsSummary(slots: QuizSlots, count: number): string {
-  if (!slots.from && !slots.to) return "6방향 섞기";
-  const a = slots.from ? SIDE_NAME[slots.from] : "아무거나";
-  const b = slots.to ? SIDE_NAME[slots.to] : "아무거나";
+  if (!slots.from && !slots.to) return "랜덤 → 랜덤 (6방향 섞기)";
+  const a = slots.from ? SIDE_NAME[slots.from] : "랜덤";
+  const b = slots.to ? SIDE_NAME[slots.to] : "랜덤";
   return count > 1 ? `${a} → ${b} (${count}방향 섞기)` : `${a} → ${b}`;
 }
 
@@ -121,7 +122,10 @@ export default function DirectionSlots({
             <Piece side={side} />
           </button>
         ) : (
-          <span className="slot-empty">{label}</span>
+          <span className="slot-empty">
+            <span className="slot-label">{label}</span>
+            랜덤
+          </span>
         )}
       </div>
     );

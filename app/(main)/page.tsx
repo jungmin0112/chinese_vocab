@@ -8,11 +8,12 @@ import QuizStatus, { quizCounts } from "@/components/quiz-status";
 import { useNow } from "@/components/use-now";
 import WordTable from "@/components/word-table";
 import { askedToday, isDue, todayKst } from "@/lib/review";
-import type { Direction, Word } from "@/lib/types";
+import { DIRECTIONS, type Direction, type Word } from "@/lib/types";
 import LoadFailed from "@/components/load-failed";
 import LogoutButton from "./logout-button";
 
-const HOME_DIRECTIONS: Direction[] = ["pinyin_meaning"];
+// 홈 퀴즈는 6방향 섞기 (12/2 정민 결정). 퀴즈 탭의 방향 선택과는 따로다.
+const HOME_DIRECTIONS: Direction[] = [...DIRECTIONS];
 
 /** 오늘의 단어: 병음→뜻 카드가 신규가 아니고, 지금 가능하거나 오늘 안에 다시 나오거나 오늘 이미 푼 단어. */
 function todaysWords(words: Word[], now: Date): Word[] {
@@ -47,7 +48,7 @@ export default function Home() {
         <LoadFailed onRetry={reload} />
       ) : (
         <>
-          <p className="muted small">병음 → 뜻 · 전체 단어</p>
+          <p className="muted small">6방향 섞기 · 전체 단어</p>
           <QuizStatus counts={counts} />
           <div className="btn-row">
             <button className="primary" disabled={busy || counts.total === 0} onClick={() => start("basic")}>

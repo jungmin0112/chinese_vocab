@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { directionsOfSlots, loadQuizSlots, placeSide, saveDirectionChoice, saveQuizSlots, type KeyValueStore } from "@/lib/session-store";
-import { DIRECTION_SHORT } from "@/lib/quiz";
 import { DIRECTIONS } from "@/lib/types";
 
 const memory = (): KeyValueStore => {
@@ -34,8 +33,4 @@ describe("퀴즈 방향 칸", () => {
     expect(loadQuizSlots(store)).toEqual({ from: null, to: null });
   });
 
-  it("방향 기호", () => {
-    expect(DIRECTION_SHORT.pinyin_meaning).toBe("ā→가");
-    expect(DIRECTION_SHORT.hanzi_pinyin).toBe("字→ā");
-  });
 });
