@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.env*.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+tools/fsrs-compare/node_modules/
+tools/fsrs-compare/venv/
+tools/fsrs-compare/py.json
