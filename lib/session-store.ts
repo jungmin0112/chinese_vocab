@@ -3,7 +3,7 @@
  * 퀴즈 탭에서 마지막으로 고른 방향도 여기에 기억한다.
  */
 import type { Session } from "./quiz";
-import { DIRECTIONS, type Direction } from "./types";
+import { DIRECTION_SIDES, DIRECTIONS, type Direction, type Side } from "./types";
 
 export interface KeyValueStore {
   getItem(key: string): string | null;
@@ -104,4 +104,58 @@ export function loadTableDirections(store = defaultStore()): Direction[] {
   }
   const choice = loadDirectionChoice(store);
   return [choice === "mix" ? "pinyin_meaning" : choice];
+}
+
+/**
+ * 퀴즈 탭의 방향 칸: [문제] ⇨ [정답]. 빈칸은 "아무거나"라서
+ * 둘 다 비면 6방향 섞기, 한 칸만 채우면 그 성분이 든 2방향 섞기, 둘 다 채우면 한 방향.
+ */
+export interface QuizSlots {
+  from: Side | null;
+  to: Side | null;
+}
+const SLOTS_KEY = "quizSlots";
+const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
+
+export function directionsOfSlots(slots: QuizSlots): Direction[] {
+  return DIRECTIONS.filter((d) => {
+    const [from, to] = DIRECTION_SIDES[d];
+    return (!slots.from || slots.from === from) && (!slots.to || slots.to === to);
+  });
+}
+
+/** 성분 하나를 칸에 넣는다. 다른 칸에 있던 같은 성분은 빼고, 넣을 칸에 있던 성분은 그 빈자리로 옮긴다(맞바꿈). */
+export function placeSide(slots: QuizSlots, side: Side, slot: keyof QuizSlots): QuizSlots {
+  const other: keyof QuizSlots = slot === "from" ? "to" : "from";
+  if (slots[slot] === side) return slots;
+  const next = { ...slots, [slot]: side };
+  if (slots[other] === side) next[other] = slots[slot];
+  return next;
+}
+
+export function saveQuizSlots(slots: QuizSlots, store = defaultStore()): void {
+  try {
+    store?.setItem(SLOTS_KEY, JSON.stringify(slots));
+  } catch {
+    // 무시
+  }
+}
+
+/** 저장된 방향 칸. 없으면 예전 방향 선택(quizDirection)에서 옮긴다. 처음엔 병음 ⇨ 뜻. */
+export function loadQuizSlots(store = defaultStore()): QuizSlots {
+  const side = (v: unknown): Side | null => (SIDES.includes(v as Side) ? (v as Side) : null);
+  try {
+    const raw = store?.getItem(SLOTS_KEY);
+    if (raw) {
+      const v = JSON.parse(raw);
+      const slots = { from: side(v?.from), to: side(v?.to) };
+      if (!slots.from || slots.from !== slots.to) return slots;
+    }
+  } catch {
+    // 무시
+  }
+  const choice = loadDirectionChoice(store);
+  if (choice === "mix") return { from: null, to: null };
+  const [from, to] = DIRECTION_SIDES[choice];
+  return { from, to };
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { errorText, useApp } from "@/components/app-context";
+import { PencilIcon, TrashIcon } from "@/components/icons";
 import LoadFailed from "@/components/load-failed";
 import { useNow } from "@/components/use-now";
 import { useUnitQuiz } from "@/components/use-unit-quiz";
@@ -137,52 +138,50 @@ export default function WordsPage() {
       {units.length === 0 ? (
         <p className="empty">단원이 없어요.{manage ? "" : " [단어 관리]에서 만들 수 있어요."}</p>
       ) : (
-        <div className="unit-list">
-          {units.map((u: Unit) => (
-            <div key={u.id} className="unit-card">
-              {renaming?.id === u.id ? (
-                <form
-                  className="inline-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    renameUnit(u.id, renaming.name);
-                  }}
-                >
-                  <input value={renaming.name} onChange={(e) => setRenaming({ id: u.id, name: e.target.value })} autoFocus />
-                  <button type="submit" className="primary-sm" disabled={busy}>
-                    저장
-                  </button>
-                  <button type="button" onClick={() => setRenaming(null)}>
-                    취소
-                  </button>
-                </form>
-              ) : (
-                <>
-                  <div className="unit-name">
-                    {u.name} <span className="muted small">{unitQuiz.unitWords(u.id).length}개</span>
-                  </div>
-                  <div className="unit-buttons">
-                    <Link href={`/words/unit/${u.id}`} className="button small">
-                      목록
-                    </Link>
-                    <button className="small" disabled={busy || !unitQuiz.canStart(u.id, now)} onClick={() => unitQuiz.start(u.id)}>
-                      퀴즈
+        <div className="unit-grid">
+          {units.map((u: Unit) =>
+            renaming?.id === u.id ? (
+              <form
+                key={u.id}
+                className="unit-card renaming inline-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  renameUnit(u.id, renaming.name);
+                }}
+              >
+                <input value={renaming.name} onChange={(e) => setRenaming({ id: u.id, name: e.target.value })} autoFocus />
+                <button type="submit" className="primary-sm" disabled={busy}>
+                  저장
+                </button>
+                <button type="button" onClick={() => setRenaming(null)}>
+                  취소
+                </button>
+              </form>
+            ) : (
+              <div key={u.id} className="unit-card">
+                {manage && (
+                  <div className="unit-tools">
+                    <button className="icon-btn" aria-label="이름 변경" title="이름 변경" onClick={() => setRenaming({ id: u.id, name: u.name })}>
+                      <PencilIcon />
                     </button>
-                    {manage && (
-                      <>
-                        <button className="small" onClick={() => setRenaming({ id: u.id, name: u.name })}>
-                          이름 변경
-                        </button>
-                        <button className="small danger" disabled={busy} onClick={() => deleteUnit(u.id)}>
-                          삭제
-                        </button>
-                      </>
-                    )}
+                    <button className="icon-btn danger" aria-label="삭제" title="삭제" disabled={busy} onClick={() => deleteUnit(u.id)}>
+                      <TrashIcon />
+                    </button>
                   </div>
-                </>
-              )}
-            </div>
-          ))}
+                )}
+                <div className="unit-name">{u.name}</div>
+                <div className="unit-count">{unitQuiz.unitWords(u.id).length}개</div>
+                <div className="unit-buttons">
+                  <Link href={`/words/unit/${u.id}`} className="button small">
+                    목록
+                  </Link>
+                  <button className="small" disabled={busy || !unitQuiz.canStart(u.id, now)} onClick={() => unitQuiz.start(u.id)}>
+                    퀴즈
+                  </button>
+                </div>
+              </div>
+            ),
+          )}
         </div>
       )}
 
@@ -197,11 +196,11 @@ export default function WordsPage() {
           manage
             ? (w) => (
                 <>
-                  <button className="small" onClick={() => setEditingId(w.id)}>
-                    수정
+                  <button className="icon-btn" aria-label="수정" title="수정" onClick={() => setEditingId(w.id)}>
+                    <PencilIcon />
                   </button>
-                  <button className="small danger" disabled={busy} onClick={() => deleteWord(w.id)}>
-                    삭제
+                  <button className="icon-btn danger" aria-label="삭제" title="삭제" disabled={busy} onClick={() => deleteWord(w.id)}>
+                    <TrashIcon />
                   </button>
                 </>
               )

@@ -18,15 +18,15 @@ export const DIRECTION_LABELS: Record<Direction, string> = {
   pinyin_hanzi: "병음 → 간화자",
 };
 
-/** 단어 표 칸 제목용 짧은 이름. */
-export const DIRECTION_SHORT: Record<Direction, string> = {
-  pinyin_meaning: "병→뜻",
-  hanzi_meaning: "간→뜻",
-  hanzi_pinyin: "간→병",
-  meaning_hanzi: "뜻→간",
-  meaning_pinyin: "뜻→병",
-  pinyin_hanzi: "병→간",
-};
+/** 성분 기호: 간화자 字, 한글 뜻 가, 병음 ā. 단어 관리 방향 버튼·단어 표 칸 제목·퀴즈 방향 칸에 쓴다. */
+export const SIDE_SYMBOL: Record<Side, string> = { hanzi: "字", meaning: "가", pinyin: "ā" };
+export const SIDE_NAME: Record<Side, string> = { hanzi: "간화자", meaning: "뜻", pinyin: "한어병음" };
+
+/** 기호로 쓴 방향 (예: ā→가). */
+const symbolOf = (d: Direction) => `${SIDE_SYMBOL[DIRECTION_SIDES[d][0]]}→${SIDE_SYMBOL[DIRECTION_SIDES[d][1]]}`;
+export const DIRECTION_SHORT = Object.fromEntries(
+  (Object.keys(DIRECTION_SIDES) as Direction[]).map((d) => [d, symbolOf(d)]),
+) as Record<Direction, string>;
 
 export type Question = { type: "choice"; ref: CardRef; prompt: string; correct: string; choices: string[]; answers: string[] };
 // prompt: 방향의 문제 성분 (뜻이면 뜻을 ", "로 이은 것)
