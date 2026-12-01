@@ -16,11 +16,15 @@ import {
 } from "@/lib/session-store";
 import type { UnitFilter } from "@/lib/types";
 
+// 문제 성분별로 한 줄씩 (2열), 마지막 줄은 섞기
 const CHOICES: { value: DirectionChoice; label: string }[] = [
   { value: "pinyin_meaning", label: "병음→뜻" },
+  { value: "pinyin_hanzi", label: "병음→간화자" },
   { value: "hanzi_meaning", label: "간화자→뜻" },
   { value: "hanzi_pinyin", label: "간화자→병음" },
-  { value: "mix", label: "섞기" },
+  { value: "meaning_hanzi", label: "뜻→간화자" },
+  { value: "meaning_pinyin", label: "뜻→병음" },
+  { value: "mix", label: "섞기 (6방향)" },
 ];
 
 export default function QuizPage() {
@@ -88,7 +92,7 @@ function QuizStart({ words, units }: { words: ReturnType<typeof useApp>["words"]
   return (
     <>
       <h1>퀴즈</h1>
-      <div className="segmented">
+      <div className="segmented dirs">
         {CHOICES.map((c) => (
           <button
             key={c.value}

@@ -9,6 +9,7 @@ import {
   bucketOf,
   cooldownCell,
   cooldownText,
+  earliestCooldown,
   kindOf,
   markAsked,
   MAX_PER_DAY,
@@ -305,10 +306,10 @@ describe("평가 반영 (apply_rating)", () => {
 });
 
 describe("중국어 단어장: 카드(단어, 방향) 단위", () => {
-  it("섞기면 같은 단어의 세 방향 카드가 모두 후보이고, 같은 카드는 한 번만", () => {
+  it("섞기면 같은 단어의 여섯 방향 카드가 모두 후보이고, 같은 카드는 한 번만", () => {
     const refs = selectCards([makeWord("w")], "basic", DIRECTIONS, NOW);
-    expect(refs).toHaveLength(3);
-    expect(new Set(refs.map((r) => r.direction)).size).toBe(3);
+    expect(refs).toHaveLength(6);
+    expect(new Set(refs.map((r) => r.direction)).size).toBe(6);
   });
 
   it("선택한 방향의 카드만 뽑는다", () => {
@@ -320,14 +321,14 @@ describe("중국어 단어장: 카드(단어, 방향) 단위", () => {
     let words = [makeWord("w")];
     for (let i = 0; i < MAX_PER_DAY; i++) words = markAsked(words, [{ wordId: "w", direction: "pinyin_meaning" }], NOW);
     const refs = selectCards(words, "basic", DIRECTIONS, NOW);
-    expect(refs.map((r) => r.direction).sort()).toEqual(["hanzi_meaning", "hanzi_pinyin"]);
+    expect(refs.map((r) => r.direction).sort()).toEqual(DIRECTIONS.filter((d) => d !== "pinyin_meaning").sort());
   });
 
   it("신규는 그 방향 카드가 null인 것", () => {
     const w = makeWord("w", { pinyin_meaning: learningRec(at(NOW, -hours(1)), "good") });
     const { due, fresh: news } = availableCards([w], DIRECTIONS, NOW);
     expect(due.map((r) => r.direction)).toEqual(["pinyin_meaning"]);
-    expect(news.map((r) => r.direction)).toEqual(["hanzi_meaning", "hanzi_pinyin"]);
+    expect(news.map((r) => r.direction)).toEqual(DIRECTIONS.filter((d) => d !== "pinyin_meaning"));
   });
 
   it("markAsked는 원본을 바꾸지 않는다", () => {
@@ -368,5 +369,19 @@ describe("단어 표의 쿨 칸과 동그라미 (7절)", () => {
     expect(ratingDot(applyRating(emptyRec(), "hard", NOW))).toBe("🟠");
     expect(ratingDot(applyRating(emptyRec(), "good", NOW))).toBe("🟢");
     expect(ratingDot(applyRating(emptyRec(), "easy", NOW))).toBe("🔵");
+  });
+});
+
+describe("요약 보기: 가장 빠른 쿨 (earliestCooldown)", () => {
+  it("모두 신규면 -", () => {
+    expect(earliestCooldown(makeWord("w"), NOW)).toBe("-");
+  });
+  it("지금 낼 수 있는 카드가 있으면 지금", () => {
+    const w = makeWord("w", { hanzi_meaning: dueRec(at(NOW, -min(1))), pinyin_meaning: dueRec(at(NOW, days(3))) });
+    expect(earliestCooldown(w, NOW)).toBe("지금");
+  });
+  it("아니면 가장 먼저 다시 나올 카드의 쿨", () => {
+    const w = makeWord("w", { hanzi_meaning: dueRec(at(NOW, days(8))), meaning_pinyin: dueRec(at(NOW, days(2) + hours(1))) });
+    expect(earliestCooldown(w, NOW)).toBe("2일");
   });
 });

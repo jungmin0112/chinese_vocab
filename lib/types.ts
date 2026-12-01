@@ -1,7 +1,34 @@
 /** 공통 타입 (설계문서 13절). */
 
-export type Direction = "hanzi_meaning" | "pinyin_meaning" | "hanzi_pinyin";
-export const DIRECTIONS: readonly Direction[] = ["hanzi_meaning", "pinyin_meaning", "hanzi_pinyin"];
+/** 문제 → 정답 방향 6개 (설계문서 5절). 간화자·병음·뜻을 서로 모두 잇는다. */
+export type Direction =
+  | "hanzi_meaning"
+  | "pinyin_meaning"
+  | "hanzi_pinyin"
+  | "meaning_hanzi"
+  | "meaning_pinyin"
+  | "pinyin_hanzi";
+/** 카드 순서 (신규 카드 순서, 요약 보기의 점 순서). 처음 3개는 12/1 설계 그대로. */
+export const DIRECTIONS: readonly Direction[] = [
+  "hanzi_meaning",
+  "pinyin_meaning",
+  "hanzi_pinyin",
+  "meaning_hanzi",
+  "meaning_pinyin",
+  "pinyin_hanzi",
+];
+
+/** 단어의 세 성분. */
+export type Side = "hanzi" | "pinyin" | "meaning";
+/** 방향의 [문제 성분, 정답 성분]. */
+export const DIRECTION_SIDES: Record<Direction, [Side, Side]> = {
+  hanzi_meaning: ["hanzi", "meaning"],
+  pinyin_meaning: ["pinyin", "meaning"],
+  hanzi_pinyin: ["hanzi", "pinyin"],
+  meaning_hanzi: ["meaning", "hanzi"],
+  meaning_pinyin: ["meaning", "pinyin"],
+  pinyin_hanzi: ["pinyin", "hanzi"],
+};
 
 export type Rating = "again" | "hard" | "good" | "easy";
 

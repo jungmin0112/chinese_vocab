@@ -5,7 +5,8 @@ import { useState } from "react";
 import { SAVE_FAILED, useApp } from "@/components/app-context";
 import { saveCard } from "@/lib/db";
 import { currentQuestion, DIRECTION_LABELS, gradeCurrent, rateCurrent, type Session } from "@/lib/quiz";
-import type { Rating } from "@/lib/types";
+import { ratingDot } from "@/lib/review";
+import { DIRECTION_SIDES, type Rating } from "@/lib/types";
 
 const RATINGS: { value: Rating; label: string }[] = [
   { value: "again", label: "Again" },
@@ -16,12 +17,12 @@ const RATINGS: { value: Rating; label: string }[] = [
 
 export default function QuizRunner({ session }: { session: Session }) {
   const { words, setWords, setSession, setError } = useApp();
-  const [input, setInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [retry, setRetry] = useState<Rating | "" | null>(null);
   const question = currentQuestion(session);
   const graded = session.current;
-  const asksPinyin = question.ref.direction === "hanzi_pinyin";
+  const [promptSide, answerSide] = DIRECTION_SIDES[question.ref.direction];
+  const rec = words.find((w) => w.id === question.ref.wordId)?.cards[question.ref.direction];
 
   function submit(answer: string) {
     if (graded) return;
@@ -45,7 +46,6 @@ export default function QuizRunner({ session }: { session: Session }) {
     setSaving(false);
     setRetry(null);
     setError(null);
-    setInput("");
     setWords(next.words);
     setSession(next.session);
   }
@@ -53,12 +53,14 @@ export default function QuizRunner({ session }: { session: Session }) {
   return (
     <div className="quiz">
       <div className="quiz-top">
-        <span className="muted small">{DIRECTION_LABELS[question.ref.direction]}</span>
+        <span className="muted small">
+          {DIRECTION_LABELS[question.ref.direction]} {rec && <span title="이 방향의 마지막 평가">{ratingDot(rec)}</span>}
+        </span>
         <span className="muted small">
           {session.index + 1} / {session.questions.length}
         </span>
       </div>
-      <div className={`prompt ${question.ref.direction === "pinyin_meaning" ? "pinyin" : "hanzi"}`}>
+      <div className={`prompt ${promptSide}`}>
         <span>{question.prompt}</span>
         {graded && (
           <svg className={`mark ${graded.correct ? "ok" : "ng"}`} viewBox="0 0 100 100" aria-label={graded.correct ? "정답" : "오답"}>
@@ -71,49 +73,24 @@ export default function QuizRunner({ session }: { session: Session }) {
         )}
       </div>
 
-      {question.type === "choice" ? (
-        <>
-          <div className="choices">
-            {question.choices.map((c) => {
-              let cls = "choice";
-              if (graded) {
-                if (c === question.correct) cls += " correct";
-                else if (c === graded.answer) cls += " wrong";
-              }
-              return (
-                <button key={c} className={cls} disabled={!!graded} onClick={() => submit(c)}>
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-          {!graded && (
-            <button className="skip" onClick={() => submit("")}>
-              넘기기
+      <div className={`choices ${answerSide}`}>
+        {question.choices.map((c) => {
+          let cls = "choice";
+          if (graded) {
+            if (c === question.correct) cls += " correct";
+            else if (c === graded.answer) cls += " wrong";
+          }
+          return (
+            <button key={c} className={cls} disabled={!!graded} onClick={() => submit(c)}>
+              {c}
             </button>
-          )}
-        </>
-      ) : (
-        <form
-          className="answer-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(input);
-          }}
-        >
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={asksPinyin ? "병음 (예: ni3 hao3)" : "한글 뜻"}
-            disabled={!!graded}
-            autoFocus
-            autoCapitalize="off"
-            autoComplete="off"
-          />
-          <button type="submit" disabled={!!graded} aria-label="제출">
-            ➜
-          </button>
-        </form>
+          );
+        })}
+      </div>
+      {!graded && (
+        <button className="skip" onClick={() => submit("")}>
+          넘기기
+        </button>
       )}
 
       {graded &&

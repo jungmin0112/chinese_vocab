@@ -1,25 +1,26 @@
 /**
  * 퀴즈: 단원 필터, 문제·보기 만들기, 채점, 한 판의 진행 (설계문서 5절, 13절). 순수 함수.
- * 영어 단어장 quiz.py를 카드(단어, 방향) 단위와 3방향 문제로 옮긴 것.
+ * 영어 단어장 quiz.py를 카드(단어, 방향) 단위와 6방향 문제로 옮긴 것. 문제는 모두 객관식이다.
  */
-import { samePinyin, syllableCount } from "./pinyin";
+import { syllableCount } from "./pinyin";
 import { applyRating, markAsked, nextDueText, selectCards, todayKst, type Rng } from "./review";
-import type { CardRecord, CardRef, Direction, Rating, UnitFilter, Word } from "./types";
+import { DIRECTION_SIDES, type CardRecord, type CardRef, type Direction, type Rating, type Side, type UnitFilter, type Word } from "./types";
 import { normalizeMeaning } from "./words";
 
-export const CHOICE_COUNT = 4; // 객관식 보기 개수
+export const CHOICE_COUNT = 4; // 객관식 보기 최대 개수
 
 export const DIRECTION_LABELS: Record<Direction, string> = {
   pinyin_meaning: "병음 → 뜻",
   hanzi_meaning: "간화자 → 뜻",
   hanzi_pinyin: "간화자 → 병음",
+  meaning_hanzi: "뜻 → 간화자",
+  meaning_pinyin: "뜻 → 병음",
+  pinyin_hanzi: "병음 → 간화자",
 };
 
-export type Question =
-  | { type: "choice"; ref: CardRef; prompt: string; correct: string; choices: string[]; answers: string[] }
-  | { type: "short"; ref: CardRef; prompt: string; answers: string[] };
-// prompt: hanzi_meaning, hanzi_pinyin이면 간화자, pinyin_meaning이면 병음
-// answers: hanzi_meaning, pinyin_meaning이면 한글 뜻 목록, hanzi_pinyin이면 [병음]
+export type Question = { type: "choice"; ref: CardRef; prompt: string; correct: string; choices: string[]; answers: string[] };
+// prompt: 방향의 문제 성분 (뜻이면 뜻을 ", "로 이은 것)
+// correct·choices: 방향의 정답 성분 (보기 2~4개). answers: 정답 표시용 (correct와 같은 글자 하나)
 
 export interface QuizResult {
   ref: CardRef;
@@ -41,7 +42,6 @@ export interface Session {
   startedDate: string; // 이어풀기 만료 판단용 (한국 날짜)
 }
 
-const asksPinyin = (direction: Direction) => direction === "hanzi_pinyin";
 const squash = (text: string) => text.replace(/\s+/g, "");
 
 function shuffle<T>(list: T[], rng: Rng): T[] {
@@ -78,14 +78,34 @@ export function cycleFilter(filter: UnitFilter, unitId: string): UnitFilter {
   return next;
 }
 
-/** 등록된 단어가 보기 개수 이상이면 객관식, 아니면 주관식. */
-export function chooseMode(totalWords: number): "choice" | "short" {
-  return totalWords >= CHOICE_COUNT ? "choice" : "short";
+/** 성분을 화면에 보여 줄 글자. 뜻은 모두 ", "로 잇는다. */
+export function sideText(word: Word, side: Side): string {
+  if (side === "hanzi") return word.hanzi;
+  if (side === "pinyin") return word.pinyin;
+  return word.meanings.join(", ");
 }
 
 /**
- * 객관식 보기 4개를 만든다. 오답 보기는 등록된 전체 단어에서 뽑고, 정답과 같은 뜻·병음은 뺀다.
- * 병음 보기는 정답과 음절 수가 같은 것을 먼저 뽑는다. 오답을 3개 못 채우면 null(주관식으로 낸다).
+ * 같은지 비교하는 열쇠. 간화자·병음은 띄어쓰기만 무시(병음은 성조까지 비교),
+ * 뜻은 뜻마다 띄어쓰기를 무시한 열쇠 — 하나라도 겹치면 같은 것으로 본다.
+ */
+function sideKeys(word: Word, side: Side): string[] {
+  if (side === "hanzi") return [squash(word.hanzi)];
+  if (side === "pinyin") return [squash(word.pinyin)];
+  return word.meanings.map(normalizeMeaning);
+}
+
+/** 보기 길이 기준 (병음은 음절 수, 간화자는 글자 수). 같은 길이를 먼저 뽑는다. */
+function sideSize(word: Word, side: Side): number | null {
+  if (side === "pinyin") return syllableCount(word.pinyin);
+  if (side === "hanzi") return [...squash(word.hanzi)].length;
+  return null;
+}
+
+/**
+ * 객관식 보기를 최대 4개 만든다 (5절). 오답 보기는 등록된 전체 단어에서 뽑되, 답이 둘이 되지 않게
+ * 1. 정답 성분이 정답과 겹치는 단어, 2. 문제 성분이 문제와 겹치는 단어(동음이의어 他/她 등)는 뺀다.
+ * 병음은 음절 수, 간화자는 글자 수가 같은 것을 먼저 뽑는다. 오답이 하나도 없으면 null(출제하지 않음).
  */
 export function makeChoices(
   word: Word,
@@ -93,64 +113,46 @@ export function makeChoices(
   allWords: Word[],
   rng: Rng = Math.random,
 ): { correct: string; choices: string[] } | null {
-  const others = allWords.filter((w) => w.id !== word.id);
-  let correct: string;
-  let used: Set<string>;
-  let pool: string[];
-  if (asksPinyin(direction)) {
-    correct = word.pinyin;
-    used = new Set([squash(correct)]);
-    const count = syllableCount(correct);
-    const same = shuffle(others.filter((w) => syllableCount(w.pinyin) === count).map((w) => w.pinyin), rng);
-    const rest = shuffle(others.filter((w) => syllableCount(w.pinyin) !== count).map((w) => w.pinyin), rng);
-    pool = [...same, ...rest];
-  } else {
-    correct = word.meanings[Math.floor(rng() * word.meanings.length)];
-    used = new Set(word.meanings.map(normalizeMeaning));
-    pool = shuffle(others.flatMap((w) => w.meanings), rng);
-  }
+  const [promptSide, answerSide] = DIRECTION_SIDES[direction];
+  const promptKeys = new Set(sideKeys(word, promptSide));
+  const used = new Set(sideKeys(word, answerSide));
+  const overlaps = (keys: string[], set: Set<string>) => keys.some((k) => set.has(k));
+  const others = allWords.filter((w) => w.id !== word.id && !overlaps(sideKeys(w, promptSide), promptKeys));
+  const size = sideSize(word, answerSide);
+  const same = shuffle(others.filter((w) => size !== null && sideSize(w, answerSide) === size), rng);
+  const rest = shuffle(others.filter((w) => size === null || sideSize(w, answerSide) !== size), rng);
   const wrong: string[] = [];
-  for (const option of pool) {
-    const key = asksPinyin(direction) ? squash(option) : normalizeMeaning(option);
-    if (used.has(key)) continue;
-    used.add(key);
-    wrong.push(option);
+  for (const other of [...same, ...rest]) {
+    const keys = sideKeys(other, answerSide);
+    if (overlaps(keys, used)) continue;
+    keys.forEach((k) => used.add(k));
+    wrong.push(sideText(other, answerSide));
     if (wrong.length === CHOICE_COUNT - 1) break;
   }
-  if (wrong.length < CHOICE_COUNT - 1) return null;
+  if (wrong.length === 0) return null;
+  const correct = sideText(word, answerSide);
   return { correct, choices: shuffle([...wrong, correct], rng) };
 }
 
-/** 카드 목록으로 문제 목록을 만들어 섞는다. 등록된 전체 단어 수로 객관식·주관식을 정한다. */
+/** 카드 목록으로 문제 목록을 만들어 섞는다. 보기를 만들 수 없는 카드는 뺀다. */
 export function makeQuestions(refs: CardRef[], allWords: Word[], rng: Rng = Math.random): Question[] {
   const byId = new Map(allWords.map((w) => [w.id, w]));
-  const mode = chooseMode(allWords.length);
   const questions: Question[] = [];
   for (const ref of refs) {
     const word = byId.get(ref.wordId);
     if (!word) continue;
-    const prompt = ref.direction === "pinyin_meaning" ? word.pinyin : word.hanzi;
-    const answers = asksPinyin(ref.direction) ? [word.pinyin] : [...word.meanings];
-    const made = mode === "choice" ? makeChoices(word, ref.direction, allWords, rng) : null;
-    questions.push(
-      made
-        ? { type: "choice", ref, prompt, answers, correct: made.correct, choices: made.choices }
-        : { type: "short", ref, prompt, answers },
-    );
+    const made = makeChoices(word, ref.direction, allWords, rng);
+    if (!made) continue;
+    const prompt = sideText(word, DIRECTION_SIDES[ref.direction][0]);
+    questions.push({ type: "choice", ref, prompt, answers: [made.correct], correct: made.correct, choices: made.choices });
   }
   return shuffle(questions, rng);
 }
 
-/**
- * 채점. 객관식은 고른 보기 글자 비교, 주관식 뜻은 띄어쓰기 무시 비교,
- * 주관식 병음은 성조까지 같아야 하고 숫자 입력도 같은 병음으로 본다. 빈 답은 오답.
- */
+/** 채점: 고른 보기와 정답 글자 비교. 빈 답(넘기기)은 오답. */
 export function grade(question: Question, answer: string): boolean {
   if (!answer.trim()) return false;
-  if (question.type === "choice") return squash(answer) === squash(question.correct);
-  if (asksPinyin(question.ref.direction)) return question.answers.some((a) => samePinyin(a, answer));
-  const typed = normalizeMeaning(answer);
-  return question.answers.some((a) => normalizeMeaning(a) === typed);
+  return squash(answer) === squash(question.correct);
 }
 
 /** 오답은 항상 again. 정답은 기본 good, 사용자가 고른 평가가 있으면 그것. */
@@ -182,12 +184,15 @@ export function newSession(
   allWords: Word[],
   { mode, directions, now, candidates, rng = Math.random }: NewSessionOptions,
 ): { session: Session; words: Word[]; asked: CardRef[] } | null {
-  const refs = selectCards(candidates ?? allWords, mode, directions, now, undefined, rng);
-  if (refs.length === 0) return null;
+  const picked = selectCards(candidates ?? allWords, mode, directions, now, undefined, rng);
+  // 보기를 만들 수 없는 카드(오답 보기가 하나도 없음)는 출제하지 않고, 출제 횟수도 올리지 않는다
+  const questions = makeQuestions(picked, allWords, rng);
+  if (questions.length === 0) return null;
+  const refs = picked.filter((r) => questions.some((q) => q.ref.wordId === r.wordId && q.ref.direction === r.direction));
   const words = markAsked(allWords, refs, now);
   const session: Session = {
     directions,
-    questions: makeQuestions(refs, words, rng),
+    questions,
     index: 0,
     results: [],
     current: null,

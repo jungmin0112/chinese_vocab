@@ -64,6 +64,7 @@ export default function Home() {
           <WordTable
             words={todaysWords(words, now)}
             now={now}
+            view={{ kind: "direction", direction: "pinyin_meaning" }}
             empty={words.length === 0 ? "아직 등록된 단어가 없어요. 단어 탭에서 등록해 주세요." : "오늘 복습할 단어가 없어요."}
           />
         </>
