@@ -7,7 +7,6 @@ import {
   applyRating,
   availableCards,
   bucketOf,
-  cooldownCell,
   cooldownText,
   kindOf,
   markAsked,
@@ -15,7 +14,6 @@ import {
   nextDueDate,
   nextDueText,
   ratingDot,
-  roundDuration,
   selectCards,
   todayKst,
   upcomingCards,
@@ -339,29 +337,7 @@ describe("중국어 단어장: 카드(단어, 방향) 단위", () => {
   });
 });
 
-describe("단어 표의 쿨 칸과 동그라미 (7절)", () => {
-  it("반올림: 1시간 40분→2시간, 8일 5시간→8일, 8일 12시간→9일", () => {
-    expect(roundDuration(hours(1) + min(40))).toBe("2시간");
-    expect(roundDuration(days(8) + hours(5))).toBe("8일");
-    expect(roundDuration(days(8) + hours(12))).toBe("9일");
-    expect(roundDuration(min(4) + 1000)).toBe("5분");
-    expect(roundDuration(min(59))).toBe("59분");
-  });
-
-  it("신규 '-', 지금 가능 '지금', 학습 중은 남은 시간, 오늘 한도면 '오늘은 끝'", () => {
-    expect(cooldownCell(emptyRec(), NOW)).toBe("-");
-    const rec = learningRec(NOW, "again");
-    expect(cooldownCell(rec, NOW)).toBe("5분");
-    expect(cooldownCell(rec, at(NOW, min(6)))).toBe("지금");
-    let words = [wordWith("w", rec)];
-    for (let i = 0; i < MAX_PER_DAY; i++) words = markAsked(words, [{ wordId: "w", direction: "pinyin_meaning" }], NOW);
-    expect(cooldownCell(words[0].cards.pinyin_meaning, at(NOW, min(6)))).toBe("오늘은 끝");
-  });
-
-  it("복습 단계는 남은 시간을 일 단위로", () => {
-    expect(cooldownCell(dueRec(at(NOW, days(3))), NOW)).toBe("3일");
-  });
-
+describe("동그라미 (14절)", () => {
   it("동그라미", () => {
     expect(ratingDot(emptyRec())).toBe("⚪");
     expect(ratingDot(applyRating(emptyRec(), "again", NOW))).toBe("🔴");

@@ -225,25 +225,6 @@ export function cooldownText(rec: CardRecord, now: Date): string {
   return `지금 가능 (${asked}/${MAX_PER_DAY})`;
 }
 
-/** 남은 시간을 가장 큰 단위 하나로 반올림. 1시간 미만은 분, 1일 미만은 시간, 그 이상은 일. */
-export function roundDuration(ms: number): string {
-  if (ms < HOUR) return `${Math.max(1, Math.ceil(ms / MINUTE))}분`;
-  if (ms < DAY) return `${Math.round(ms / HOUR)}시간`;
-  return `${Math.round(ms / DAY)}일`;
-}
-
-/** 단어 표의 쿨 칸 (설계문서 7절). 신규 '-', 지금 가능 '지금', 오늘 한도를 채우면 '오늘은 끝'. */
-export function cooldownCell(rec: CardRecord, now: Date): string {
-  const asked = askedToday(rec, todayKst(now));
-  const card = rec.card;
-  const due = isDue(rec, now);
-  if (card && !due && card.state === CardState.Review) return roundDuration(card.due.getTime() - now.getTime());
-  if (asked >= MAX_PER_DAY) return "오늘은 끝";
-  if (card === null) return "-";
-  if (due) return "지금";
-  return roundDuration(card.due.getTime() - now.getTime());
-}
-
 /** 결과 표의 다음 복습: 학습 중이면 '5분 뒤', 복습 단계면 날짜, 신규면 '-'. */
 export function nextDueText(rec: CardRecord, now: Date): string {
   const card = rec.card;
