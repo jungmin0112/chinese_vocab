@@ -1,14 +1,21 @@
 "use client";
 
 /**
- * 단어 표 (설계문서 7절). `간화자 | 병음 | 한글 뜻 | 고른 방향마다 쿨 칸`
- * 쿨 칸은 영어 단어장과 같은 쿨 문구(5분 뒤 / 3일 뒤 (12/01) / 가능 (1/3) / 오늘은 끝 (3/3))를 쓰고, 칸을 그 방향 카드의 마지막 평가 색으로 칠한다.
- * [단어 관리]의 [수정] [삭제]는 가로로 밀지 않아도 누를 수 있게 간화자 칸 아래에 둔다.
+ * 단어 목록 (설계문서 7절, 12/2 카드형으로 바꿈). 표 형식:
+ * `간화자 | 뜻·병음 | 고른 방향마다 칸` — 방향 아이콘은 맨 위 열 제목에만 둔다.
+ * 칸은 둥근 네모에 쿨 문구(가능 / 1/3, 3일 뒤 / 12/04 …) 두 줄, 그 방향 카드의 마지막 평가 색.
+ * 간화자·뜻 칸은 고정하고 방향 칸이 많으면 옆으로 밀어서 본다.
+ * [단어 관리]의 수정·삭제 아이콘은 간화자 아래에 둔다.
  */
 import { DirectionIcon } from "@/components/icons";
-import { DIRECTION_LABELS } from "@/lib/quiz";
 import { cooldownText } from "@/lib/review";
 import type { Direction, Word } from "@/lib/types";
+
+/** "가능 (1/3)" → ["가능", "1/3"], "5분 뒤" → ["5분 뒤", ""] */
+export function splitCool(text: string): [string, string] {
+  const m = text.match(/^(.*?) \((.*)\)$/);
+  return m ? [m[1], m[2]] : [text, ""];
+}
 
 export default function WordTable({
   words,
@@ -25,15 +32,14 @@ export default function WordTable({
 }) {
   if (words.length === 0) return <p className="empty">{empty}</p>;
   return (
-    <div className="table-wrap">
-      <table className="word-table">
+    <div className="table-wrap word-list-wrap">
+      <table className="word-list">
         <thead>
           <tr>
-            <th className="c1">간화자</th>
-            <th className="c2">병음</th>
-            <th className="c3">한글 뜻</th>
+            <th className="wl-hz">간화자</th>
+            <th className="wl-meta">뜻 · 병음</th>
             {directions.map((d) => (
-              <th key={d}>
+              <th key={d} className="wl-dir">
                 <DirectionIcon direction={d} />
               </th>
             ))}
@@ -42,17 +48,25 @@ export default function WordTable({
         <tbody>
           {words.map((w) => (
             <tr key={w.id}>
-              <td className="c1 hanzi">
-                {w.hanzi}
+              <td className="wl-hz">
+                <span className="hanzi">{w.hanzi}</span>
                 {actions && <div className="row-actions">{actions(w)}</div>}
               </td>
-              <td className="c2">{w.pinyin}</td>
-              <td className="c3">{w.meanings.join(", ")}</td>
-              {directions.map((d) => (
-                <td key={d}>
-                  <span className={`cool ${w.cards[d].lastRating ?? "new"}`}>{cooldownText(w.cards[d], now)}</span>
-                </td>
-              ))}
+              <td className="wl-meta">
+                <span className="word-meaning">{w.meanings.join(", ")}</span>
+                <span className="word-pinyin">{w.pinyin}</span>
+              </td>
+              {directions.map((d) => {
+                const [main, sub] = splitCool(cooldownText(w.cards[d], now));
+                return (
+                  <td key={d} className="wl-dir">
+                    <div className={`cool-box ${w.cards[d].lastRating ?? "new"}`}>
+                      <span className="cool-main">{main}</span>
+                      {sub && <span className="cool-sub">{sub}</span>}
+                    </div>
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
