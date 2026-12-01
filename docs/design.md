@@ -184,7 +184,8 @@
 ## 9. 보안·운영
 
 - Supabase 키는 코드에 넣지 않고 Vercel 환경 변수에 둔다. 브라우저에 내려가는 키는 공개 키(anon)뿐이고, RLS가 본인 행만 허용한다.
-- 가입은 막지 않는다. 이메일과 비밀번호만 있으면 누구나 가입할 수 있다. 다른 사람이 가입해도 RLS 때문에 서로의 데이터는 보이지 않는다. 다만 낯선 사람이 많이 가입하면 무료 DB 용량과 인증 메일 한도를 쓸 수 있으므로, 이메일 인증을 켜고 가입 화면에 CAPTCHA를 붙이는 것을 구현 단계에서 검토한다.
+- 가입은 막지 않는다. 이메일과 비밀번호만 있으면 누구나 가입할 수 있고, 이메일 인증과 비밀번호 재설정 메일은 쓰지 않는다. 다른 사람이 가입해도 RLS 때문에 서로의 데이터는 보이지 않는다. 비밀번호를 잊으면 앱에서는 복구할 수 없고, 계정 주인이 Supabase 대시보드에서 직접 재설정해야 한다.
+- 인증 없는 열린 가입이라 낯선 사람이 많이 가입하면 무료 DB 용량을 쓸 수 있다. 문제가 생기면 가입 화면에 CAPTCHA를 붙이는 것을 그때 검토한다.
 - Supabase 무료 플랜은 일주일 동안 활동이 적으면 프로젝트를 자동으로 멈춘다. 멈춘 뒤 90일 안에는 대시보드에서 다시 켤 수 있다. (Supabase 공식 문서 확인) 매일 폰으로 퀴즈를 풀면 활동이 쌓여 보통 멈추지 않지만, 시험 직전 며칠 쉬는 식의 공백이 길어지면 멈출 수 있다.
 - Vercel 무료(Hobby) 플랜: 정민 님이 올린 블로그(velog) 글에 따르면 월 전송량 100GB, 엣지 요청 100만 건, 함수 호출 100만 건, 하루 배포 100회, 동시 배포 1개가 무료이고, 한도를 넘어도 요금은 청구되지 않고 해당 기능이 약 30일 정지되며, 비상업적 용도에 맞는 플랜이다. 이 수치는 블로그 글에서 옮긴 것이라 Vercel 공식 문서로는 확인하지 못했다. 혼자 쓰는 단어장 규모에는 충분해 보이지만, 구현 전에 공식 한도 페이지에서 한 번 더 확인한다.
 
@@ -196,3 +197,314 @@
 4. `quiz.ts`(3방향, 필터)와 테스트.
 5. 화면: 홈 → 퀴즈 → 단어 탭(단원 카드, 단원 화면, 표) → 단어 관리.
 6. PWA 설정, 폰 실제 확인, 단어 등록 시작.
+
+---
+
+# 구현 명세
+
+여기서부터는 구현 중에 결정을 새로 하지 않도록 정한 세부 사항이다. 구현 중 바꿔야 할 일이 생기면 코드보다 이 문서를 먼저 고친다. (16절)
+
+## 11. 결정 기록
+
+| 구분 | 내용 |
+| --- | --- |
+| 정민 님이 정함 | Next.js + Vercel + Supabase, 폰용 웹앱(PWA) |
+| | FSRS 카드는 방향별 3장, 한글 뜻에는 카드 없음 |
+| | 병음→뜻이 홈 기본 방향, 방향 선택은 퀴즈 탭 |
+| | 간화자→병음은 객관식 위주 (단어 4개 미만일 때만 주관식) |
+| | 단원: 한 단어가 여러 단원에 속함, 단원 전용 화면, 퀴즈 필터(포함/제외 버튼, 포함 우선) |
+| | 단어장(단원보다 큰 묶음)은 두지 않음 |
+| | 가입은 열어둠, 이메일 인증 없음, 로그인 기능 있음 |
+| | 퀴즈 도중 나갔다 돌아오면 이어서 풀기 |
+| | 온라인에서만 사용 (오프라인 미지원) |
+| | 단어 탭에 [내보내기] 버튼(JSON) |
+| 제가 정함 (검토 필요) | 병음 저장 형식: 소문자, 성조 기호, 음절은 띄어쓰기로 구분 |
+| | 병음은 형식만 검사하고 실제 있는 음절인지는 대조하지 않음 |
+| | 앱은 시작할 때 모든 단어를 한 번에 읽어 메모리에서 계산 (단어 수천 개 이하 가정) |
+| | 단어 표 정렬은 등록순, 단원 정렬은 만든 순서 (순서 바꾸기 없음) |
+| | 검색은 간화자, 병음(성조 무시), 한글 뜻을 대상으로 하고 "전체" 표만 걸러냄 |
+| | 이어풀기 기록은 만든 날(한국 날짜)이 바뀌면 버림 |
+| | 두 기기에서 동시에 쓰면 카드마다 마지막 저장이 이김 |
+| | 비밀번호 재설정 없음, 내보낸 파일에서 복원하는 기능은 이번 범위에서 제외 |
+| 미정 | Vercel 공식 한도 확인, `ts-fsrs`와 파이썬 `fsrs`의 간격 결과 일치 확인 (구현 중 첫 단계에서 확인) |
+
+## 12. 데이터베이스 명세 (Postgres, Supabase)
+
+마이그레이션 파일은 `supabase/migrations/`에 둔다. 아래는 초안이다.
+
+```sql
+create type card_direction as enum ('hanzi_meaning', 'pinyin_meaning', 'hanzi_pinyin');
+
+create table units (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name        text not null check (char_length(btrim(name)) between 1 and 40),
+  created_at  timestamptz not null default now(),
+  unique (user_id, name)
+);
+
+create table words (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  hanzi       text not null check (char_length(btrim(hanzi)) > 0),
+  pinyin      text not null check (char_length(btrim(pinyin)) > 0),
+  meanings    text[] not null check (cardinality(meanings) >= 1),
+  created_at  timestamptz not null default now(),
+  unique (user_id, hanzi, pinyin)
+);
+
+create table unit_words (
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  unit_id     uuid not null references units(id) on delete cascade,
+  word_id     uuid not null references words(id) on delete cascade,
+  primary key (unit_id, word_id)
+);
+
+create table cards (
+  word_id      uuid not null references words(id) on delete cascade,
+  direction    card_direction not null,
+  user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  card         jsonb,          -- ts-fsrs Card를 JSON으로 바꾼 값. null이면 신규
+  due          timestamptz,    -- card.due와 항상 같은 값. null이면 신규
+  asked_count  int not null default 0 check (asked_count >= 0),
+  asked_date   date,           -- asked_count를 센 날짜 (한국 날짜)
+  last_rating  text check (last_rating in ('again', 'hard', 'good', 'easy')),
+  updated_at   timestamptz not null default now(),
+  primary key (word_id, direction)
+);
+
+create index on words (user_id, created_at);
+create index on unit_words (word_id);
+create index on cards (user_id, direction, due);
+```
+
+- `cards.due`는 `card` 안의 값을 꺼내 둔 칸이라 둘이 어긋나면 안 된다. 앱의 저장 함수 하나(`saveCard`)에서만 쓰고, 그 함수가 둘을 함께 채운다.
+- 같은 뜻을 중복해서 넣지 않는 규칙(띄어쓰기 무시)은 `add_word` 함수와 앱 입력 검사에서 지킨다. DB 제약으로는 걸지 않는다.
+- 병음 저장 형식(소문자, 성조 기호, 음절 사이 한 칸)은 앱의 `pinyin.ts`와 `add_word` 호출자가 맞춰서 넣는다. DB는 비어 있는지만 검사한다.
+
+### 행 보안 (RLS)
+
+네 표 모두 RLS를 켠다.
+
+- `units`, `words`, `cards`: `user_id = (select auth.uid())`인 행만 읽기·쓰기. (삽입·수정은 `with check`로 같은 조건)
+- `unit_words`: 위 조건에 더해, 삽입할 때 `unit_id`의 단원과 `word_id`의 단어가 모두 본인 것인지 확인한다. 다른 사람의 단원에 내 단어를 넣지 못하게 하기 위해서다.
+- 브라우저에는 공개 키(anon)만 쓰고, 서비스 키는 앱 코드와 Vercel 환경 변수에 넣지 않는다.
+
+### DB 함수
+
+| 함수 | 입력 | 하는 일 | 반환 |
+| --- | --- | --- | --- |
+| `add_word` | `p_hanzi`, `p_pinyin`, `p_meanings text[]`, `p_unit_ids uuid[] = '{}'`, `p_user_id uuid = auth.uid()` | 같은 `(hanzi, pinyin)` 단어가 없으면 단어 1개와 카드 3장(`card = null`)을 만든다. 있으면 새 뜻만 보탠다. 뜻 중복은 띄어쓰기를 무시하고 판단한다. `p_unit_ids`의 단원에 소속을 추가한다(이미 있으면 그대로). | `{status: created/updated/unchanged, word_id, added_meanings}` |
+| `set_word_units` | `p_word_id`, `p_unit_ids uuid[]` | 단어의 단원 소속을 통째로 바꾼다. 한 번의 거래로 처리한다. | 없음 |
+
+- `p_user_id`는 Claude가 Supabase에서 직접 단어를 등록할 때(8절) 쓴다. 로그인한 사용자가 호출할 때는 `auth.uid()`와 같아야 하고, 다르면 오류다.
+- 단어 수정·삭제, 단원 만들기·이름 바꾸기·삭제, 카드 저장은 표를 직접 고친다. 단어 수정이 같은 `(hanzi, pinyin)`과 겹치면 DB의 유일 제약 오류(23505)가 나고, 앱은 "이미 있는 단어예요"로 보여 준다.
+
+### 카드 JSON
+
+`cards.card`는 `ts-fsrs`의 `Card`를 JSON으로 바꾼 값이다. 날짜는 ISO 문자열로 저장하고, 읽을 때 날짜 객체로 되돌린다. `ts-fsrs`는 버전을 고정(`6.0.1`)하고, 카드 칸이 바뀌는 버전으로 올릴 때는 저장된 값을 옮기는 작업을 먼저 한다.
+
+### 내보내기 파일 (JSON)
+
+```json
+{
+  "version": 1,
+  "exported_at": "2026-12-01T11:00:00Z",
+  "units": [{ "id": "...", "name": "1단원" }],
+  "words": [{
+    "hanzi": "你好", "pinyin": "nǐ hǎo", "meanings": ["안녕하세요"],
+    "unit_ids": ["..."],
+    "cards": {
+      "hanzi_meaning":  { "card": {}, "due": "...", "asked_count": 0, "asked_date": null, "last_rating": null },
+      "pinyin_meaning": { },
+      "hanzi_pinyin":   { }
+    }
+  }]
+}
+```
+
+복원(가져오기) 기능은 이번 범위에 없다. 필요하면 Claude가 파일을 읽어 SQL로 복원한다.
+
+## 13. 모듈 인터페이스와 데이터 흐름
+
+### 구조
+
+```
+app/                화면 (Next.js). 계산은 하지 않고 lib/ 함수를 부르기만 한다
+  login/            로그인·가입
+  (main)/           홈, 퀴즈, 단어 탭, 단원 화면
+lib/
+  types.ts          공통 타입
+  pinyin.ts         병음 변환·정규화·비교 (순수 함수)
+  words.ts          입력 해석·검증, 검색, 정렬 (순수 함수)
+  review.ts         FSRS 계산, 출제 대상 고르기, 쿨 표시 (순수 함수, ts-fsrs만 직접 사용)
+  quiz.ts           필터, 문제 만들기, 채점, 세션 진행 (순수 함수)
+  session-store.ts  이어풀기용 브라우저 임시 저장 (localStorage)
+  db.ts             Supabase와 주고받는 유일한 파일
+supabase/migrations/  12절의 SQL
+```
+
+- `pinyin.ts`, `words.ts`, `review.ts`, `quiz.ts`는 화면과 DB를 모른다. 시각(`now`)과 무작위(`rng`)는 인자로 받아서 테스트에서 고정할 수 있게 한다. (영어 단어장 `review.py`·`quiz.py`와 같은 방식)
+- Supabase를 부르는 코드는 `db.ts`에만 둔다. 나중에 저장소를 바꿔도 이 파일만 고치면 된다.
+- 화면은 서버에 따로 만든 API 없이 브라우저에서 Supabase를 직접 부른다. 보안은 RLS가 맡는다. 로그인 확인과 세션 쿠키 처리만 Next.js 서버 쪽에서 한다.
+
+### 타입 (`types.ts`)
+
+```ts
+type Direction = "hanzi_meaning" | "pinyin_meaning" | "hanzi_pinyin";
+type Rating = "again" | "hard" | "good" | "easy";
+
+interface CardRecord {
+  card: FsrsCard | null;        // null이면 신규
+  due: Date | null;
+  askedCount: number;
+  askedDate: string | null;     // "2026-12-01" (한국 날짜)
+  lastRating: Rating | null;
+}
+interface Word {
+  id: string; hanzi: string; pinyin: string; meanings: string[];
+  unitIds: string[];
+  cards: Record<Direction, CardRecord>;
+}
+interface Unit { id: string; name: string }
+interface CardRef { wordId: string; direction: Direction }   // 출제 단위
+
+type UnitFilter = Record<string /* unitId */, "include" | "exclude">;  // 없으면 중립
+
+type Question =
+  | { type: "choice"; ref: CardRef; prompt: string; correct: string; choices: string[] }
+  | { type: "short";  ref: CardRef; prompt: string; answers: string[] };
+// prompt: hanzi_meaning, hanzi_pinyin이면 간화자, pinyin_meaning이면 병음
+// answers/correct: hanzi_meaning, pinyin_meaning이면 한글 뜻, hanzi_pinyin이면 병음
+
+interface Session {
+  directions: Direction[];
+  questions: Question[];
+  index: number;
+  results: Result[];
+  current: { correct: boolean } | null;   // 채점은 했고 평가는 아직 안 한 상태
+  startedDate: string;                    // 이어풀기 만료 판단용 (한국 날짜)
+}
+```
+
+### 모듈별 함수
+
+`pinyin.ts`
+- `numberedToMarked(text)`: `ni3 hao3` → `nǐ hǎo`. 성조 기호는 `a`, `e`가 있으면 거기에, `ou`는 `o`에, 그 외에는 마지막 모음에 붙인다. (`liu2` → `liú`, `dui4` → `duì`) `v`는 `ü`로 바꾼다. 숫자 5나 숫자 없음은 경성.
+- `normalizePinyin(text)`: 성조 숫자와 기호 입력을 모두 받아 저장 형식(소문자, 기호, 음절 사이 한 칸)으로 바꾼다. 허용 글자는 알파벳, `ü`, 성조 기호, 숫자 1~5, 공백, 아포스트로피뿐이고 나머지는 `{ok: false, error}`.
+- `samePinyin(a, b)`: 둘을 정규화해서 같은지 (주관식 채점용). 숫자 입력과 기호 입력을 같은 병음으로 본다.
+- `stripTones(text)`: 성조를 뗀 형태 (검색용).
+
+`words.ts`
+- `normalizeMeaning(text)`: 모든 공백을 지운 비교용 형태.
+- `parseMeanings(raw)`: 쉼표(전각 포함)로 나눈 뜻 목록.
+- `isValidHanzi(text)`: 한자가 하나 이상 있고 나머지는 공백·문장부호만인지.
+- `parseBulkInput(rawHanzi, rawPinyin, rawMeanings)`: `/`로 나눈 세 칸을 같은 순서로 묶는다. 하나라도 틀리면 `{ok: false, error}`로 아무것도 등록하지 않는다. 오류 문구: 개수 불일치, 한자 없음, 병음 형식 오류, 뜻 비어 있음.
+- `searchWords(words, keyword)`: 간화자·병음(성조 무시)·한글 뜻(띄어쓰기 무시)에 포함되는 단어.
+- `sortWords(words)`: 등록순.
+
+`review.ts` (영어 `review.py`와 같은 이름의 함수는 카드 단위로 바뀜)
+- `todayKst(now)`, `askedToday(rec, today)`, `isDue(rec, now)`, `kindOf(rec)`(신규/복습/학습 중)
+- `availableCards(words, directions, now)` → `{due: CardRef[], fresh: CardRef[]}`: 이 카드들 중 하루 횟수가 남은 것만.
+- `upcomingCards(words, directions, now)`: 곧 가능한 카드 (안내 문구용).
+- `pickDueCards(due, limit, rng)`: 5분 칸 뽑기.
+- `selectCards(words, mode: "basic" | "new", directions, now, limit = 15, rng)` → `CardRef[]`: 한 단어는 한 번만 들어간다. 같은 단어의 카드가 여러 방향으로 뽑히면 먼저 뽑힌 것만 남긴다.
+- `markAsked(words, refs, now)`: 오늘 출제 횟수를 1 올린 새 단어 목록.
+- `applyRating(rec, rating, now)` → 새 `CardRecord`: FSRS 계산, `lastRating` 갱신. 원본은 바꾸지 않는다.
+- `cooldownText(rec, now)`: 단어 탭용 `5분 뒤` / `3일 뒤 (11/30)` / `지금 가능 (1/3)` / `오늘은 끝 (3/3)`.
+- `cooldownCell(rec, now)`: 표의 쿨 칸용. 7절의 반올림 규칙으로 `2시간`, `8일` 같은 한 단위 문자열. 신규는 `-`.
+- `ratingDot(rec)`: 🔴 🟠 🟢 🔵 ⚪.
+
+`quiz.ts`
+- `filterWords(words, filter)`: 5절의 규칙으로 단어를 거른다.
+- `chooseMode(totalWords)`: 4개 이상이면 객관식, 아니면 주관식.
+- `makeChoices(word, direction, allWords, rng)`: 보기 4개를 만들고, 오답 보기를 못 채우면 `null`(그 문제는 주관식). 오답 보기는 전체 단어에서 뽑고 정답과 같은 뜻·병음은 제외. 병음은 음절 수가 같은 것을 먼저.
+- `makeQuestions(refs, allWords, rng)`: 문제 목록을 섞어서 만든다.
+- `grade(question, answer)`: 객관식은 보기 글자 비교, 주관식은 뜻이면 띄어쓰기 무시 비교, 병음이면 `samePinyin`.
+- `pickRating(correct, choice)`: 오답은 항상 `again`.
+- `newSession(words, {mode, directions, now})` → `Session | null`: 낼 카드가 없으면 `null`.
+- `gradeCurrent(session, answer)`, `rateCurrent(session, words, choice, now)`, `isFinished(session)`: 영어 `quiz.py`의 같은 이름 함수와 같은 역할.
+- `summarize(results)`: 총 문제 수·정답 수·오답 수.
+
+`session-store.ts`
+- `saveSession(userId, session)`, `loadSession(userId, todayKst)`(만든 날이 바뀌었으면 `null`), `clearSession(userId)`. 저장 위치는 `localStorage`의 `quizSession:{userId}` 키다.
+
+`db.ts`
+- `loadAll()` → `{words: Word[], units: Unit[]}`: 표 네 개를 읽어 합친다.
+- `addWord(hanzi, pinyin, meanings, unitIds)`: `add_word` 호출.
+- `updateWord(id, {hanzi, pinyin, meanings})`, `deleteWord(id)`
+- `setWordUnits(wordId, unitIds)`: `set_word_units` 호출.
+- `createUnit(name)`, `renameUnit(id, name)`, `deleteUnit(id)`
+- `saveCard(wordId, direction, rec)`: `card`와 `due`를 함께 채워 저장. `saveCards(list)`는 여러 장을 한 번에 저장(퀴즈 시작 때 출제 횟수 반영).
+- `exportAll()`: 12절의 내보내기 JSON.
+
+### 데이터 흐름
+
+1. 앱을 열면 로그인 확인 → `loadAll()` → 메모리의 단어·단원 목록(React 상태)에 둔다.
+2. 화면의 모든 계산(출제 대상, 필터, 표, 쿨 표시)은 메모리 목록으로 한다.
+3. 바꿀 때마다 `db.ts`로 저장하고, 성공하면 메모리 목록도 바꾼다. 저장이 실패하면 메모리는 그대로 두고 "저장하지 못했어요. 다시 시도해 주세요"를 보여 준다.
+4. 퀴즈를 시작할 때: `selectCards` → `markAsked` → `saveCards`(출제 횟수) → `saveSession`(임시 저장) → 첫 문제.
+5. 문제마다: 채점 → 평가 → `applyRating` → `saveCard` → `saveSession`. 저장에 실패하면 다음 문제로 넘어가지 않고 재시도 버튼을 보여 준다.
+6. 퀴즈가 끝나면 `clearSession`.
+7. 앱이 백그라운드에서 돌아오거나 탭을 다시 열 때, 퀴즈 중이 아니면 `loadAll()`을 다시 한다. (다른 기기에서 바꾼 내용을 가져오기 위해)
+
+## 14. 화면·동작 명세
+
+### 공통
+- 폰 세로 화면 기준. 버튼은 터치하기 쉽게 크게 한다.
+- 로그아웃 버튼은 홈 탭 맨 아래에 둔다.
+- 오류는 화면 위쪽에 짧게 띄운다. 목록이 비어 있으면 안내 문구를 보여 준다.
+
+### 로그인
+- 이메일, 비밀번호 칸과 [로그인] [가입] 전환. 가입하면 바로 로그인된다.
+- 오류 문구: 이메일 형식 오류, 비밀번호 너무 짧음, 이미 가입된 이메일, 이메일 또는 비밀번호가 틀림.
+- 로그인하지 않았으면 모든 화면 대신 로그인 화면만 보인다.
+
+### 홈
+- 안내: `지금 가능한 단어 N개 (신규 M개)`, 곧 가능한 단어가 있으면 `· 곧 가능한 단어 K개`. 방향은 병음→뜻, 대상은 전체 단어. 한 판에는 최대 15문제라는 문구도 영어 단어장과 같다.
+- 오늘의 단어 표(7절 형식)와 [기본 퀴즈] [신규 단어 퀴즈] [단어 보기]. 낼 카드가 없으면 [기본 퀴즈]를, 신규가 없으면 [신규 단어 퀴즈]를 누를 수 없게 한다.
+- 홈의 퀴즈 버튼은 퀴즈 탭의 방향·필터 선택과 상관없이 병음→뜻, 전체 단어로 시작한다.
+
+### 퀴즈 탭
+- 풀던 퀴즈(임시 저장)가 있으면 `이어서 풀기` / `새로 시작` 선택을 먼저 보여 준다. 이어서 풀 때 그사이에 삭제된 단어의 문제는 건너뛴다.
+- 시작 화면: 위에 방향 선택(병음→뜻 / 간화자→뜻 / 간화자→병음 / 섞기)과 [필터 ▾]. 필터를 펴면 단원마다 버튼이 있고, 누를 때마다 중립 → 포함(초록) → 제외(빨강) → 중립으로 바뀐다. [초기화]로 모두 중립으로 돌린다. 마지막으로 고른 방향은 이 기기의 `localStorage`에 기억한다.
+- 그 아래에 홈과 같은 안내 문구(선택한 방향·필터 기준)와 [기본 퀴즈] [신규 단어 퀴즈].
+- 문제 화면:
+  - 위에 작게 방향 이름(`병음 → 뜻` 등)과 진행도(`3 / 10`), 가운데에 큰 글자로 문제(간화자 또는 병음).
+  - 객관식은 보기 4개를 2x2로, 그 아래에 [넘기기] (모르는 단어는 찍지 말고 넘기기. 빈 답으로 채점해 오답 처리). 주관식은 입력칸과 ➜ 버튼(엔터로도 제출).
+  - 채점하면 글자 위에 정답이면 초록 동그라미, 오답이면 빨간 X를 겹쳐 보여 준다.
+  - 정답이면 `얼마나 쉬웠나요?`와 Again / Hard / Good / Easy 버튼(2x2). 오답이면 `정답: …`(뜻 목록 또는 병음)과 [다음] 버튼이고, [다음]을 누르면 Again으로 기록한다.
+  - [그만하기]를 누르면 임시 저장을 지우고 시작 화면으로 간다. 이미 올라간 오늘 출제 횟수는 그대로 남는다. (영어 단어장의 알려진 한계와 같다)
+- 결과 화면: `N문제 중 M개 정답`과 표(간화자 / 병음 / 뜻 / 방향 / 정답·오답 / 평가(색+이름) / 다음 복습). [처음 화면으로] 버튼.
+
+### 단어 탭
+- 위: 검색칸, [단어 관리]. 검색어를 입력하면 아래 "전체" 표만 걸러진다.
+- 가운데: 단원 카드 목록. 카드마다 단원 이름, 단어 수, [목록] [퀴즈]. 단원의 [퀴즈]는 필터를 무시하고 그 단원 단어만, 퀴즈 탭에서 마지막으로 고른 방향(처음엔 병음→뜻)으로 바로 시작한다. 낼 카드가 없으면 누를 수 없다.
+- 아래: "전체" 표. 칸 구성은 7절. 폰에서는 간화자·병음·한글 뜻을 고정하고 나머지는 가로로 민다.
+- [목록]을 누르면 단원 화면으로 이동한다. 위에 뒤로 가기, 단원 이름, [퀴즈]가 있고 아래에 그 단원의 단어 표가 있다.
+- [단어 관리]를 켜면:
+  - 표의 줄마다 [수정] [삭제]. 삭제는 확인 없이 바로 지운다.
+  - 위에 [+ 단어 등록], [+ 단원] 버튼. 단원 카드에는 [이름 변경] [삭제]가 생긴다. 단원을 지워도 단어는 지워지지 않고 소속만 사라진다.
+  - 등록·수정 패널: 간화자, 병음, 한글 뜻 칸과 소속 단원 선택 버튼(눌러서 켜고 끄는 다중 선택). 등록은 4절의 일괄 형식. 오류는 패널 안에 문구로 보여 준다.
+  - 수정은 복습 기록(카드 3장)을 그대로 둔다.
+- [내보내기] 버튼은 [단어 관리] 안에 둔다. 누르면 12절의 JSON 파일을 내려받는다.
+
+## 15. 테스트와 완료 기준
+
+테스트는 Vitest로 하고, 영어 단어장의 `test_quiz_review.py`·`test_words_storage.py`(63개)를 같은 내용으로 먼저 옮긴 뒤 중국어용을 더한다.
+
+| 단계 (10절) | 완료 기준 |
+| --- | --- |
+| 1. 연결·로그인·DB | 가입·로그인·로그아웃이 된다. 다른 계정으로 만든 단어가 서로 보이지 않는다(RLS). `add_word`가 새 단어는 카드 3장과 함께 만들고, 같은 단어는 뜻만 보태고, 다른 사용자 ID는 거부한다. |
+| 2. `pinyin.ts`·`words.ts` | 성조 변환 표(`ni3`→`nǐ`, `lv4`→`lǜ`, `liu2`→`liú`, `dui4`→`duì`, 경성), 형식 오류, 일괄 입력의 개수 불일치·빈 뜻·한자 없음, 중복 뜻(띄어쓰기 무시), 검색(성조 무시)이 통과한다. |
+| 3. `review.ts` | 영어 단어장 테스트와 같은 시나리오(쿨 단계, 하루 3회, 5분 칸 뽑기, 신규 단어 퀴즈)가 카드 단위로 통과한다. 같은 입력에서 `ts-fsrs`와 파이썬 `fsrs`의 복습 시각이 같은지 비교한 결과를 남긴다. 쿨 표시 반올림(1시간 40분→2시간, 8일 5시간→8일, 8일 12시간→9일)이 통과한다. |
+| 4. `quiz.ts` | 방향 3종의 문제·보기·채점, 4개 미만일 때의 주관식 전환, 필터(포함·제외·포함 우선·중립), 한 단어 한 번만 출제, 세션 저장·복원이 통과한다. |
+| 5. 화면 | 폰 크기 화면(브라우저 자동 조작)에서 가입 → 단어 등록 → 단원 만들기 → 홈 퀴즈 → 결과 → 단어 탭 표(동그라미·쿨) → 단원 [목록]·[퀴즈] → 필터 퀴즈 → 퀴즈 도중 새로고침 후 이어풀기 → 내보내기까지 한 번에 통과한다. |
+| 6. PWA·배포 | Vercel에 올린 주소에서 폰 홈 화면에 추가되고, 실제 폰에서 5단계 흐름을 한 번 확인한다. |
+
+## 16. 구현 중 변경 규칙
+
+1. 구현하다 새 결정이 필요해지면 코드를 쓰기 전에 이 문서의 해당 절과 11절 결정 기록을 먼저 고친다.
+2. 정민 님이 정해야 하는 것(범위, 방향, 화면 동작)은 먼저 물어보고 정해진 뒤에 문서에 적는다.
+3. 단계(10절)마다 완료 기준을 통과한 뒤 다음 단계로 간다. 기준을 못 맞추면 건너뛰지 않고 원인을 보고한다.
+4. 영어 단어장과 달라지는 부분은 1절 표에 있는 것뿐이다. 표에 없는 동작이 달라져야 하면 바꾸기 전에 정민 님께 확인한다.
