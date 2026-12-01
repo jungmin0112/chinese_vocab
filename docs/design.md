@@ -66,7 +66,7 @@
 | --- | --- | --- |
 | `words` | `id`, `user_id`, `hanzi`, `pinyin`, `meanings`(text[]), `created_at` | 단어. `(user_id, hanzi, pinyin)`은 유일 |
 | `cards` | `word_id`, `direction`, `card`(jsonb), `due`(timestamptz), `asked_count`, `asked_date`, `last_rating` | 기본키 `(word_id, direction)`. 단어를 만들 때 3장을 같이 만든다 |
-| `units` | `id`, `user_id`, `name`, `sort_order` | 단원 |
+| `units` | `id`, `user_id`, `name`, `created_at` | 단원 (만든 순서로 정렬) |
 | `unit_words` | `unit_id`, `word_id` | 단어와 단원을 잇는 표 (여러 단원 소속) |
 
 - `due`는 `card`에서 꺼낸 값을 따로 둔 칸이다. 복습 대상을 DB에서 바로 거르기 위해 둔다.
