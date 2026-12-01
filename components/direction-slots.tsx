@@ -106,6 +106,10 @@ export default function DirectionSlots({
   }
 
   const handlers = { onPointerMove: move, onPointerUp: up, onPointerCancel: cancel };
+  // 키보드(Enter·Space)로 누르면 click만 오고(detail 0) 포인터 이벤트는 없다: 누르기와 똑같이 처리
+  const keyClick = (e: React.MouseEvent, run: () => void) => {
+    if (e.detail === 0) run();
+  };
 
   const slotBox = (slot: Slot, label: string) => {
     const side = slots[slot];
@@ -117,6 +121,7 @@ export default function DirectionSlots({
             className={`piece in-slot ${drag?.moved && drag.origin === slot ? "lifted" : ""}`}
             aria-label={`${label}: ${SIDE_NAME[side]} (누르면 비움)`}
             onPointerDown={(e) => down(e, side, slot)}
+            onClick={(e) => keyClick(e, () => onChange({ ...slots, [slot]: null }))}
             {...handlers}
           >
             <Piece side={side} />
@@ -143,6 +148,7 @@ export default function DirectionSlots({
               className={`piece ${used ? "used" : ""} ${drag?.moved && !drag.origin && drag.side === side ? "lifted" : ""}`}
               aria-pressed={used}
               onPointerDown={(e) => down(e, side, null)}
+              onClick={(e) => keyClick(e, () => tapPalette(side))}
               {...handlers}
             >
               <Piece side={side} />

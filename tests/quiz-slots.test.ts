@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directionsOfSlots, loadQuizSlots, placeSide, saveDirectionChoice, saveQuizSlots, type KeyValueStore } from "@/lib/session-store";
+import { loadTableDirections, directionsOfSlots, loadQuizSlots, placeSide, saveDirectionChoice, saveQuizSlots, type KeyValueStore } from "@/lib/session-store";
 import { DIRECTIONS } from "@/lib/types";
 
 const memory = (): KeyValueStore => {
@@ -33,4 +33,12 @@ describe("퀴즈 방향 칸", () => {
     expect(loadQuizSlots(store)).toEqual({ from: null, to: null });
   });
 
+
+  it("단어 표 방향의 처음 값은 퀴즈 방향 칸을 따른다", () => {
+    const store = memory();
+    saveQuizSlots({ from: "hanzi", to: "pinyin" }, store);
+    expect(loadTableDirections(store)).toEqual(["hanzi_pinyin"]);
+    saveQuizSlots({ from: "hanzi", to: null }, store);
+    expect(loadTableDirections(store)).toEqual(["pinyin_meaning"]);
+  });
 });

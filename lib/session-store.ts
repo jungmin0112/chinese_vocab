@@ -91,7 +91,7 @@ export function saveTableDirections(directions: Direction[], store = defaultStor
   }
 }
 
-/** 고른 방향들 (카드 순서로 정렬). 처음엔 퀴즈 탭에서 마지막으로 고른 방향 하나(섞기였으면 병음→뜻). */
+/** 고른 방향들 (카드 순서로 정렬). 처음엔 퀴즈 탭에서 고른 방향 하나(랜덤이 섞였으면 병음→뜻). */
 export function loadTableDirections(store = defaultStore()): Direction[] {
   try {
     const raw = store?.getItem(TABLE_DIRECTIONS_KEY);
@@ -102,8 +102,9 @@ export function loadTableDirections(store = defaultStore()): Direction[] {
   } catch {
     // 무시
   }
-  const choice = loadDirectionChoice(store);
-  return [choice === "mix" ? "pinyin_meaning" : choice];
+  // 퀴즈 탭 방향 칸이 한 방향이면 그 방향, 아니면(랜덤 섞임) 병음→뜻
+  const fromQuiz = directionsOfSlots(loadQuizSlots(store));
+  return fromQuiz.length === 1 ? fromQuiz : ["pinyin_meaning"];
 }
 
 /**
