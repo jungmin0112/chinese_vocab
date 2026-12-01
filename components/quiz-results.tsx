@@ -1,11 +1,19 @@
 "use client";
 
-/** 결과 화면 (설계문서 14절). */
+/**
+ * 결과 화면 (설계문서 14절). 단어 목록과 같은 표 모양(12/2 정민):
+ * `간화자 | 뜻·병음 | 결과 칸` — 방향 열은 두지 않는다.
+ * 결과 칸은 둥근 네모에 정답/오답과 다음 복습 두 줄, 이번 평가 색.
+ */
 import { useApp } from "@/components/app-context";
-import { DIRECTION_LABELS, summarize, type Session } from "@/lib/quiz";
-import type { Rating } from "@/lib/types";
+import { summarize, type Session } from "@/lib/quiz";
 
-const RATING_TEXT: Record<Rating, string> = { again: "🔴 Again", hard: "🟠 Hard", good: "🟢 Good", easy: "🔵 Easy" };
+/** "2026-12-04" → "12/04", "2026-12-02 (오늘)" → "오늘", 나머지("5분 뒤", "지금", "-")는 그대로. */
+export function shortDue(text: string): string {
+  const m = text.match(/^\d{4}-(\d{2})-(\d{2})( \(오늘\))?$/);
+  if (!m) return text;
+  return m[3] ? "오늘" : `${m[1]}/${m[2]}`;
+}
 
 export default function QuizResults({ session }: { session: Session }) {
   const { setSession } = useApp();
@@ -16,36 +24,38 @@ export default function QuizResults({ session }: { session: Session }) {
       <p>
         {sum.total}문제 중 <b>{sum.correct}</b>개 정답
       </p>
-      <div className="table-wrap">
-        <table className="result-table">
+      <div className="table-wrap word-list-wrap">
+        <table className="word-list">
           <thead>
             <tr>
-              <th>간화자</th>
-              <th>병음</th>
-              <th>뜻</th>
-              <th>방향</th>
-              <th>정답</th>
-              <th>평가</th>
-              <th>다음 복습</th>
+              <th className="wl-hz">간화자</th>
+              <th className="wl-meta">뜻 · 병음</th>
+              <th className="wl-dir">결과</th>
             </tr>
           </thead>
           <tbody>
             {session.results.map((r, i) => (
               <tr key={i}>
-                <td className="hanzi">{r.hanzi}</td>
-                <td>{r.pinyin}</td>
-                <td>{r.meanings.join(", ")}</td>
-                <td>{DIRECTION_LABELS[r.ref.direction]}</td>
-                <td className={r.correct ? "ok-text" : "ng-text"}>{r.correct ? "정답" : "오답"}</td>
-                <td>{RATING_TEXT[r.rating]}</td>
-                <td>{r.nextDue}</td>
+                <td className="wl-hz">
+                  <span className="hanzi">{r.hanzi}</span>
+                </td>
+                <td className="wl-meta">
+                  <span className="word-meaning">{r.meanings.join(", ")}</span>
+                  <span className="word-pinyin">{r.pinyin}</span>
+                </td>
+                <td className="wl-dir">
+                  <div className={`cool-box ${r.rating}`}>
+                    <span className="cool-main">{r.correct ? "정답" : "오답"}</span>
+                    <span className="cool-sub">{shortDue(r.nextDue)}</span>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <button className="primary" onClick={() => setSession(null)}>
-        처음 화면으로
+        완료
       </button>
     </>
   );
