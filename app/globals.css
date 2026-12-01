@@ -333,6 +333,7 @@ input:focus { outline: none; border-color: var(--accent); background: #fff; }
 
 /* 여백 줄이기 (12/2) */
 .page { padding: 10px 12px; }
+.page.with-tabs { padding-bottom: 96px; } /* 아래 탭 막대에 마지막 버튼이 가리지 않게 */
 h1 { margin: 4px 0 10px; }
 h2 { margin: 16px 0 6px; }
 .empty { padding: 2px 0; margin: 0; }

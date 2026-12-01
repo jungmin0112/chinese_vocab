@@ -55,7 +55,7 @@ export default function QuizResults({ session }: { session: Session }) {
         </table>
       </div>
       <button className="primary" onClick={() => setSession(null)}>
-        처음 화면으로
+        완료
       </button>
     </>
   );
