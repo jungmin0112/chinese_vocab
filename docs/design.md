@@ -21,7 +21,7 @@
 
 - 화면·서버: Next.js(App Router) + TypeScript, Vercel에 배포. 폰 홈 화면에 추가하는 PWA.
 - 로그인·DB: Supabase Auth(이메일+비밀번호) + Postgres. 모든 표에 행 단위 보안(RLS)을 걸어 본인 데이터만 읽고 쓴다.
-- 복습 계산: `ts-fsrs`(FSRS의 JS 구현). 영어 단어장의 `review.py`와 같은 설정을 쓴다. (6절)
+- 복습 계산: 영어 단어장이 쓰는 파이썬 `fsrs` 6.3.2의 계산식을 `lib/fsrs.ts`로 직접 옮겨 쓴다(외부 FSRS 패키지 없음). 영어 단어장의 `review.py`와 같은 설정을 쓴다. (6절)
 - 테스트: Vitest. 영어 단어장의 63개 테스트를 같은 내용으로 옮긴다.
 - "오늘"은 한국 시간(UTC+9) 날짜. DB에는 UTC 시각으로 저장한다.
 
@@ -143,7 +143,7 @@
     1. 지난 복습 뒤 지난 날수: 파이썬은 실제 경과 시간을 24시간 단위로 내림하고, ts-fsrs는 UTC 달력 날짜 차이로 센다. 예: 밤 11시에 보고 다음 날 새벽 1시에 보면 파이썬은 0일(같은 날 공식), ts-fsrs는 1일. 그래서 기억 안정도와 간격이 달라진다. 차이의 대부분이 이것이다.
     2. 학습 2단계(20분 단계)에서 Hard: 파이썬은 20분, ts-fsrs는 12.5분. 재학습 단계 Hard도 다르게 계산되는 경우가 있다.
     3. 복습 단계 간격: ts-fsrs는 Hard < Good < Easy 간격이 최소 하루씩 벌어지도록 강제하고, 파이썬은 강제하지 않는다.
-  - 처리 방법은 정민 님 결정 대기 중이다. (11절 미정)
+  - 결정 (2026-12-01, 정민 님): `ts-fsrs`를 쓰지 않고 파이썬 `fsrs` 6.3.2의 `Scheduler`·`Card` 계산식을 `lib/fsrs.ts`로 그대로 옮긴다. 기본 파라미터 21개, decay, 목표 기억률 0.9, 학습·재학습 단계 처리, 경과 날수(24시간 단위 내림)를 파이썬과 같게 한다. `tools/fsrs-compare/`의 파이썬 결과(평가 3,888회)를 테스트 자료로 넣어 모든 단계의 복습 시각·안정도·난이도가 같은지 검사한다.
 
 ## 7. 화면
 
@@ -236,7 +236,7 @@
 | | 검색은 "전체" 표만 걸러냄 (단원 카드는 그대로) |
 | | 비밀번호 재설정 없음 |
 | 확인 완료 | Vercel 공식 한도 (9절), `ts-fsrs`와 파이썬 `fsrs` 결과 비교 (6절: 약 20%가 다름) |
-| 미정 | `ts-fsrs` 결과 차이 처리 방법 (6절) |
+| 정민 님이 정함 | 복습 계산은 파이썬 `fsrs` 6.3.2 계산식을 직접 옮겨 영어 단어장과 결과를 같게 함 (`ts-fsrs` 안 씀, 6절) |
 
 ## 12. 데이터베이스 명세 (Postgres, Supabase)
 
@@ -274,7 +274,7 @@ create table cards (
   word_id      uuid not null references words(id) on delete cascade,
   direction    card_direction not null,
   user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  card         jsonb,          -- ts-fsrs Card를 JSON으로 바꾼 값. null이면 신규
+  card         jsonb,          -- FSRS 카드(파이썬 fsrs Card.to_dict와 같은 모양). null이면 신규
   due          timestamptz,    -- card.due와 항상 같은 값. null이면 신규
   asked_count  int not null default 0 check (asked_count >= 0),
   asked_date   date,           -- asked_count를 센 날짜 (한국 날짜)
@@ -312,7 +312,7 @@ create index on cards (user_id, direction, due);
 
 ### 카드 JSON
 
-`cards.card`는 `ts-fsrs`의 `Card`를 JSON으로 바꾼 값이다. 날짜는 ISO 문자열로 저장하고, 읽을 때 날짜 객체로 되돌린다. `ts-fsrs`는 버전을 고정(`6.0.1`)하고, 카드 칸이 바뀌는 버전으로 올릴 때는 저장된 값을 옮기는 작업을 먼저 한다.
+`cards.card`는 파이썬 `fsrs`의 `Card.to_dict()`와 같은 모양이다: `{state: 1|2|3 (Learning/Review/Relearning), step: number|null, stability, difficulty, due, last_review}`. 날짜는 ISO 문자열로 저장하고, 읽을 때 날짜 객체로 되돌린다. 계산식을 바꿀 때는 저장된 값을 옮기는 작업을 먼저 한다.
 
 ### 내보내기 파일 (JSON)
 
@@ -348,7 +348,8 @@ lib/
   pinyin.ts         병음 변환·정규화·비교 (순수 함수)
   pinyin-syllables.ts  표준 병음 음절표 (성조 뗀 형태의 목록)
   words.ts          입력 해석·검증, 검색, 정렬 (순수 함수)
-  review.ts         FSRS 계산, 출제 대상 고르기, 쿨 표시 (순수 함수, ts-fsrs만 직접 사용)
+  review.ts         FSRS 계산, 출제 대상 고르기, 쿨 표시 (순수 함수, lib/fsrs.ts만 직접 사용)
+  fsrs.ts           파이썬 fsrs 6.3.2 계산식을 옮긴 것 (순수 함수)
   quiz.ts           필터, 문제 만들기, 채점, 세션 진행 (순수 함수)
   session-store.ts  이어풀기용 브라우저 임시 저장 (localStorage)
   db.ts             Supabase와 주고받는 유일한 파일
@@ -508,7 +509,7 @@ interface Session {
 | --- | --- |
 | 1. 연결·로그인·DB | 가입·로그인·로그아웃이 된다. 다른 계정으로 만든 단어가 서로 보이지 않는다(RLS). `add_word`가 새 단어는 카드 3장과 함께 만들고, 같은 단어는 뜻만 보태고, 다른 사용자 ID는 거부한다. |
 | 2. `pinyin.ts`·`words.ts` | 성조 변환 표(`ni3`→`nǐ`, `lv4`→`lǜ`, `liu2`→`liú`, `dui4`→`duì`, 경성), 형식 오류, 음절표 검사(대표 음절과 경계 음절은 통과, `xyz3`은 거부, `huār`·`ng` 허용), 일괄 입력의 개수 불일치·빈 뜻·한자 없음, 중복 뜻(띄어쓰기 무시), 검색(성조 무시)이 통과한다. |
-| 3. `review.ts` | 영어 단어장 테스트와 같은 시나리오(쿨 단계, 하루 3회, 5분 칸 뽑기, 신규 단어 퀴즈)가 카드 단위로 통과한다. 같은 입력에서 `ts-fsrs`와 파이썬 `fsrs`의 복습 시각이 같은지 비교한 결과를 남긴다. 쿨 표시 반올림(1시간 40분→2시간, 8일 5시간→8일, 8일 12시간→9일)이 통과한다. |
+| 3. `review.ts` | 영어 단어장 테스트와 같은 시나리오(쿨 단계, 하루 3회, 5분 칸 뽑기, 신규 단어 퀴즈)가 카드 단위로 통과한다. `lib/fsrs.ts`가 `tools/fsrs-compare/`의 파이썬 결과(평가 3,888회)와 모든 단계에서 같다. 쿨 표시 반올림(1시간 40분→2시간, 8일 5시간→8일, 8일 12시간→9일)이 통과한다. |
 | 4. `quiz.ts` | 방향 3종의 문제·보기·채점, 4개 미만일 때의 주관식 전환, 필터(포함·제외·포함 우선·중립), 같은 카드는 한 번만 출제(같은 단어의 다른 방향은 허용), 세션 저장·복원이 통과한다. |
 | 5. 화면 | 폰 크기 화면(브라우저 자동 조작)에서 가입 → 단어 등록 → 단원 만들기 → 홈 퀴즈 → 결과 → 단어 탭 표(동그라미·쿨) → 단원 [목록]·[퀴즈] → 필터 퀴즈 → 퀴즈 도중 새로고침 후 이어풀기 → 내보내기까지 한 번에 통과한다. |
 | 6. PWA·배포 | Vercel에 올린 주소에서 폰 홈 화면에 추가되고, 실제 폰에서 5단계 흐름을 한 번 확인한다. |
