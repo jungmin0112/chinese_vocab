@@ -1,16 +1,76 @@
-import { createClient } from "@/lib/supabase/server";
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useApp } from "@/components/app-context";
+import QuizStatus, { quizCounts } from "@/components/quiz-status";
+import { useNow } from "@/components/use-now";
+import WordTable from "@/components/word-table";
+import { askedToday, isDue, todayKst } from "@/lib/review";
+import type { Direction, Word } from "@/lib/types";
+import LoadFailed from "@/components/load-failed";
 import LogoutButton from "./logout-button";
 
-// 1단계: 로그인 확인용 홈. 5단계에서 홈·퀴즈·단어 탭으로 바뀐다.
-export default async function Home() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const email = (data?.claims?.email as string | undefined) ?? "";
+const HOME_DIRECTIONS: Direction[] = ["pinyin_meaning"];
+
+/** 오늘의 단어: 병음→뜻 카드가 신규가 아니고, 지금 가능하거나 오늘 안에 다시 나오거나 오늘 이미 푼 단어. */
+function todaysWords(words: Word[], now: Date): Word[] {
+  const today = todayKst(now);
+  return words.filter((w) => {
+    const rec = w.cards.pinyin_meaning;
+    if (!rec.card) return false;
+    return isDue(rec, now) || todayKst(rec.card.due) === today || askedToday(rec, today) > 0;
+  });
+}
+
+export default function Home() {
+  const { words, loaded, loadError, reload, startQuiz } = useApp();
+  const router = useRouter();
+  const now = useNow();
+  const [busy, setBusy] = useState(false);
+  const counts = quizCounts(words, HOME_DIRECTIONS, now);
+
+  async function start(mode: "basic" | "new") {
+    setBusy(true);
+    const ok = await startQuiz({ mode, directions: HOME_DIRECTIONS });
+    setBusy(false);
+    if (ok) router.push("/quiz");
+  }
+
   return (
-    <main className="page">
+    <>
       <h1>중국어 단어장</h1>
-      <p>{email}로 로그인했어요.</p>
-      <LogoutButton />
-    </main>
+      {!loaded ? (
+        <p className="muted">불러오는 중…</p>
+      ) : loadError ? (
+        <LoadFailed onRetry={reload} />
+      ) : (
+        <>
+          <p className="muted small">병음 → 뜻 · 전체 단어</p>
+          <QuizStatus counts={counts} />
+          <div className="btn-row">
+            <button className="primary" disabled={busy || counts.total === 0} onClick={() => start("basic")}>
+              기본 퀴즈
+            </button>
+            <button disabled={busy || counts.fresh === 0} onClick={() => start("new")}>
+              신규 단어 퀴즈
+            </button>
+            <Link href="/words" className="button">
+              단어 보기
+            </Link>
+          </div>
+          <h2>오늘의 단어</h2>
+          <WordTable
+            words={todaysWords(words, now)}
+            now={now}
+            empty={words.length === 0 ? "아직 등록된 단어가 없어요. 단어 탭에서 등록해 주세요." : "오늘 복습할 단어가 없어요."}
+          />
+        </>
+      )}
+      <div className="bottom">
+        <LogoutButton />
+      </div>
+    </>
   );
 }
