@@ -198,3 +198,108 @@ button.on { background: var(--accent); color: #fff; border-color: var(--accent);
 .dir-arrow { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .word-table th .side-icon { width: 18px; height: 18px; }
 .dir-chip { padding: 6px 10px; }
+
+/* =========================================================
+   게임형 디자인 (12/2 정민 선택, 시안 3번)
+   선명한 초록·파랑, 아래 그림자가 있는 입체 버튼, 둥근 글꼴 Jua
+   ========================================================= */
+:root {
+  --fg: #3c3c3c;
+  --muted: #8a8a8a;
+  --line: #e5e5e5;
+  --accent: #1cb0f6;
+  --accent-dark: #1899d6;
+  --ok: #58cc02;
+  --ok-dark: #46a302;
+  --danger: #ff4b4b;
+  --danger-dark: #d33131;
+  --round: "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+h1 { font-family: var(--round); font-weight: 400; font-size: 30px; color: var(--ok); margin: 8px 0 14px; }
+h2 { font-family: var(--round); font-weight: 400; font-size: 21px; margin: 26px 0 10px; }
+h3 { font-family: var(--round); font-weight: 400; font-size: 19px; }
+
+/* 버튼: 두꺼운 테두리 + 아래 그림자, 누르면 내려앉음 */
+button, a.button {
+  font-family: var(--round); font-size: 17px; border: 2px solid var(--line); border-radius: 16px; background: #fff; color: #4b4b4b;
+  box-shadow: 0 4px 0 var(--line); transition: transform 0.05s, box-shadow 0.05s;
+}
+button:active:not(:disabled), a.button:active { transform: translateY(4px); box-shadow: 0 0 0 var(--line); }
+button.primary, .primary-sm {
+  background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; box-shadow: 0 4px 0 var(--accent-dark) !important;
+}
+button.primary { font-size: 19px; min-height: 54px; }
+button.on { background: #ddf4ff; color: var(--accent-dark); border-color: var(--accent); box-shadow: 0 4px 0 var(--accent); }
+button:disabled { opacity: 0.45; }
+button.small, a.button.small { font-size: 15px; border-radius: 12px; box-shadow: 0 3px 0 var(--line); }
+.btn-row { gap: 12px; }
+.link, .icon-btn, .link:active, .icon-btn:active { box-shadow: none !important; transform: none !important; border: none; background: transparent; font-family: inherit; }
+.link { color: var(--accent-dark); }
+button.danger { color: var(--danger); }
+input { border: 2px solid var(--line); border-radius: 14px; background: #f7f7f7; }
+input:focus { outline: none; border-color: var(--accent); background: #fff; }
+.error { background: #ffdfe0; color: #ea2b2b; border-radius: 14px; }
+.notice { background: #ddf4ff; color: var(--accent-dark); border-radius: 14px; }
+
+/* 지금 풀 수 있는 단어: 초록 카드 */
+.status { background: var(--ok); color: #fff; border-radius: 20px; padding: 14px 18px; margin: 8px 0 18px; box-shadow: 0 5px 0 var(--ok-dark); }
+.status p { margin: 0; }
+.status-label { font-size: 14px; opacity: 0.9; }
+.status-big { font-family: var(--round); font-size: 22px; line-height: 1.1; }
+.status-big b { font-weight: 400; font-size: 46px; }
+.status-sub { font-size: 13px; opacity: 0.9; margin-top: 2px !important; }
+
+/* 탭 바 */
+.tabbar { border-top: 2px solid var(--line); }
+.tab { font-family: var(--round); font-size: 14px; padding: 8px 0 10px; color: #afafaf; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tab.active { color: var(--accent); font-weight: 400; }
+.tab-icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tab.active .tab-icon { fill: #ddf4ff; }
+
+/* 표 */
+.table-wrap { border: 2px solid var(--line); border-radius: 16px; }
+.word-table th, .word-table td, .result-table th, .result-table td { border-bottom: 2px solid #f0f0f0; }
+.word-table th, .result-table th { color: #afafaf; font-weight: 700; }
+.word-table .c3 { border-right: 2px solid #f0f0f0; }
+.hanzi { font-weight: 700; }
+
+/* 칩 (필터, 단원 선택, 표 방향) */
+.chip { box-shadow: 0 3px 0 var(--line); border-radius: 14px; }
+.chip.include { background: #d7ffb8; border-color: var(--ok); color: #3a8a00; box-shadow: 0 3px 0 var(--ok); }
+.chip.exclude { background: #ffdfe0; border-color: var(--danger); color: #ea2b2b; box-shadow: 0 3px 0 var(--danger); }
+.filter-toggle { text-align: left; }
+.filter-panel, .panel { border: 2px solid var(--line); border-radius: 18px; background: #fff; }
+
+/* 단원 카드 */
+.unit-card { border: 2px solid var(--line); border-radius: 18px; box-shadow: 0 4px 0 var(--line); }
+.unit-name { font-family: var(--round); font-weight: 400; font-size: 17px; }
+
+/* 퀴즈 방향 칸 */
+.piece { border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); font-family: var(--round); color: #4b4b4b; }
+.piece-name { font-size: 14px; }
+.slot { border-color: #d6d6d6; border-radius: 18px; }
+.slot .piece { border-color: var(--accent); box-shadow: 0 4px 0 var(--accent-dark); background: #ddf4ff; color: var(--accent-dark); }
+.slot.hover { border-color: var(--ok); background: #d7ffb8; }
+.slot-empty { font-family: var(--round); font-weight: 400; font-size: 17px; color: #afafaf; }
+.slots-arrow { stroke: #afafaf; }
+.slots-title { font-family: var(--round); font-size: 16px; color: var(--fg); }
+
+/* 문제 화면 */
+.prompt { border: 2px solid var(--line); border-radius: 20px; margin: 10px 0 16px; padding: 30px 8px 26px; }
+.prompt.hanzi span:first-child { font-size: 52px; font-weight: 700; }
+.choice { font-family: inherit; font-weight: 600; }
+.choices.hanzi .choice { font-weight: 700; }
+.choice.correct { background: #d7ffb8; border-color: var(--ok); color: #3a8a00; box-shadow: 0 4px 0 var(--ok); }
+.choice.wrong { background: #ffdfe0; border-color: var(--danger); color: #ea2b2b; box-shadow: 0 4px 0 var(--danger); }
+.skip { box-shadow: none; border: none; background: transparent; font-family: var(--round); }
+.after p { font-family: var(--round); font-size: 18px; }
+.rate { font-size: 18px; }
+.rate.again { color: #ea2b2b; }
+.rate.hard { color: #ff9600; }
+.rate.good { color: #3a8a00; }
+.rate.easy { color: var(--accent-dark); }
+.stop { box-shadow: none !important; }
+.ok-text { color: #3a8a00; font-weight: 700; }
+.ng-text { color: #ea2b2b; font-weight: 700; }
+.progress { height: 14px; background: #e5e5e5; border-radius: 99px; margin: 8px 0 4px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--ok); border-radius: 99px; transition: width 0.3s; }
