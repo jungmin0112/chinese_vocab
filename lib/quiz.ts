@@ -18,15 +18,8 @@ export const DIRECTION_LABELS: Record<Direction, string> = {
   pinyin_hanzi: "병음 → 간화자",
 };
 
-/** 단어 표 칸 제목용 짧은 이름. */
-export const DIRECTION_SHORT: Record<Direction, string> = {
-  pinyin_meaning: "병→뜻",
-  hanzi_meaning: "간→뜻",
-  hanzi_pinyin: "간→병",
-  meaning_hanzi: "뜻→간",
-  meaning_pinyin: "뜻→병",
-  pinyin_hanzi: "병→간",
-};
+/** 성분 이름 (퀴즈 방향 칸, 아이콘의 읽기용 이름). */
+export const SIDE_NAME: Record<Side, string> = { hanzi: "간화자", meaning: "뜻", pinyin: "한어병음" };
 
 export type Question = { type: "choice"; ref: CardRef; prompt: string; correct: string; choices: string[]; answers: string[] };
 // prompt: 방향의 문제 성분 (뜻이면 뜻을 ", "로 이은 것)

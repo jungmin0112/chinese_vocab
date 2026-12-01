@@ -5,6 +5,7 @@
  * 켠 방향마다 표에 쿨 칸이 하나씩 생긴다. 이 기기에 기억한다.
  */
 import { useEffect, useState } from "react";
+import { DirectionIcon } from "@/components/icons";
 import { DIRECTION_LABELS } from "@/lib/quiz";
 import { loadTableDirections, saveTableDirections } from "@/lib/session-store";
 import { DIRECTIONS, type Direction } from "@/lib/types";
@@ -38,11 +39,13 @@ export default function DirectionToggles({
         return (
           <button
             key={d}
-            className={`chip ${on ? "include" : ""}`}
+            className={`chip dir-chip ${on ? "include" : ""}`}
             aria-pressed={on}
+            aria-label={DIRECTION_LABELS[d]}
+            title={DIRECTION_LABELS[d]}
             onClick={() => onChange(DIRECTIONS.filter((x) => (x === d ? !on : directions.includes(x))))}
           >
-            {DIRECTION_LABELS[d]}
+            <DirectionIcon direction={d} />
           </button>
         );
       })}

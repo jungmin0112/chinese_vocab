@@ -8,24 +8,9 @@ import QuizRunner from "@/components/quiz-runner";
 import QuizResults from "@/components/quiz-results";
 import { useNow } from "@/components/use-now";
 import { cycleFilter, dropDeleted, filterWords, isFinished } from "@/lib/quiz";
-import {
-  directionsOf,
-  loadDirectionChoice,
-  saveDirectionChoice,
-  type DirectionChoice,
-} from "@/lib/session-store";
+import DirectionSlots from "@/components/direction-slots";
+import { directionsOfSlots, loadQuizSlots, saveQuizSlots, type QuizSlots } from "@/lib/session-store";
 import type { UnitFilter } from "@/lib/types";
-
-// 문제 성분별로 한 줄씩 (2열), 마지막 줄은 섞기
-const CHOICES: { value: DirectionChoice; label: string }[] = [
-  { value: "pinyin_meaning", label: "병음→뜻" },
-  { value: "pinyin_hanzi", label: "병음→간화자" },
-  { value: "hanzi_meaning", label: "간화자→뜻" },
-  { value: "hanzi_pinyin", label: "간화자→병음" },
-  { value: "meaning_hanzi", label: "뜻→간화자" },
-  { value: "meaning_pinyin", label: "뜻→병음" },
-  { value: "mix", label: "섞기 (6방향)" },
-];
 
 export default function QuizPage() {
   const app = useApp();
@@ -71,14 +56,15 @@ export default function QuizPage() {
 function QuizStart({ words, units }: { words: ReturnType<typeof useApp>["words"]; units: ReturnType<typeof useApp>["units"] }) {
   const { startQuiz } = useApp();
   const now = useNow();
-  const [choice, setChoice] = useState<DirectionChoice>("pinyin_meaning");
+  // 고른 방향은 이 기기에 기억해서 퀴즈를 마치고 돌아와도 그대로다
+  const [slots, setSlots] = useState<QuizSlots>({ from: "pinyin", to: "meaning" });
   const [filter, setFilter] = useState<UnitFilter>({});
   const [filterOpen, setFilterOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => setChoice(loadDirectionChoice()), []);
+  useEffect(() => setSlots(loadQuizSlots()), []);
 
-  const directions = directionsOf(choice);
+  const directions = directionsOfSlots(slots);
   const candidates = filterWords(words, filter);
   const counts = quizCounts(candidates, directions, now);
   const activeFilters = Object.keys(filter).length;
@@ -92,20 +78,14 @@ function QuizStart({ words, units }: { words: ReturnType<typeof useApp>["words"]
   return (
     <>
       <h1>퀴즈</h1>
-      <div className="segmented dirs">
-        {CHOICES.map((c) => (
-          <button
-            key={c.value}
-            className={c.value === choice ? "on" : ""}
-            onClick={() => {
-              setChoice(c.value);
-              saveDirectionChoice(c.value);
-            }}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
+      <DirectionSlots
+        slots={slots}
+        count={directions.length}
+        onChange={(next) => {
+          setSlots(next);
+          saveQuizSlots(next);
+        }}
+      />
       <button className="filter-toggle" onClick={() => setFilterOpen(!filterOpen)}>
         필터{activeFilters > 0 ? ` (${activeFilters})` : ""} {filterOpen ? "▴" : "▾"}
       </button>
