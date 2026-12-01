@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-context";
 import QuizStatus, { quizCounts } from "@/components/quiz-status";
 import { useNow } from "@/components/use-now";
@@ -10,19 +10,25 @@ import WordTable from "@/components/word-table";
 import { askedToday, isDue, todayKst } from "@/lib/review";
 import { DIRECTIONS, type Direction, type Word } from "@/lib/types";
 import LoadFailed from "@/components/load-failed";
+import { loadTableDirections } from "@/lib/session-store";
 import LogoutButton from "./logout-button";
 
 // 홈 퀴즈는 6방향 섞기 (12/2 정민 결정). 퀴즈 탭의 방향 선택과는 따로다.
 const HOME_DIRECTIONS: Direction[] = [...DIRECTIONS];
 
-/** 오늘의 단어: 병음→뜻 카드가 신규가 아니고, 지금 가능하거나 오늘 안에 다시 나오거나 오늘 이미 푼 단어. */
-function todaysWords(words: Word[], now: Date): Word[] {
+/**
+ * 오늘의 단어: 단어 탭에서 고른 방향 중 하나라도 카드가 신규가 아니고,
+ * 지금 가능하거나 오늘 안에 다시 나오거나 오늘 이미 푼 단어.
+ */
+function todaysWords(words: Word[], directions: Direction[], now: Date): Word[] {
   const today = todayKst(now);
-  return words.filter((w) => {
-    const rec = w.cards.pinyin_meaning;
-    if (!rec.card) return false;
-    return isDue(rec, now) || todayKst(rec.card.due) === today || askedToday(rec, today) > 0;
-  });
+  return words.filter((w) =>
+    directions.some((d) => {
+      const rec = w.cards[d];
+      if (!rec.card) return false;
+      return isDue(rec, now) || todayKst(rec.card.due) === today || askedToday(rec, today) > 0;
+    }),
+  );
 }
 
 export default function Home() {
@@ -30,6 +36,9 @@ export default function Home() {
   const router = useRouter();
   const now = useNow();
   const [busy, setBusy] = useState(false);
+  // 오늘의 단어 칸은 단어 탭에서 고른 방향을 그대로 쓴다 (12/2 정민)
+  const [tableDirections, setTableDirections] = useState<Direction[]>(["pinyin_meaning"]);
+  useEffect(() => setTableDirections(loadTableDirections()), []);
   const counts = quizCounts(words, HOME_DIRECTIONS, now);
 
   async function start(mode: "basic" | "new") {
@@ -63,9 +72,9 @@ export default function Home() {
           </div>
           <h2>오늘의 단어</h2>
           <WordTable
-            words={todaysWords(words, now)}
+            words={todaysWords(words, tableDirections, now)}
             now={now}
-            directions={["pinyin_meaning"]}
+            directions={tableDirections}
             empty={words.length === 0 ? "아직 등록된 단어가 없어요. 단어 탭에서 등록해 주세요." : "오늘 복습할 단어가 없어요."}
           />
         </>
