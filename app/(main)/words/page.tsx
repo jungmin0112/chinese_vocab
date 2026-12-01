@@ -7,7 +7,7 @@ import LoadFailed from "@/components/load-failed";
 import { useNow } from "@/components/use-now";
 import { useUnitQuiz } from "@/components/use-unit-quiz";
 import { AddPanel, EditPanel } from "@/components/word-panels";
-import TableViewPicker, { useTableView } from "@/components/table-view-picker";
+import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import WordTable from "@/components/word-table";
 import { exportAll, getDb } from "@/lib/db";
 import { todayKst } from "@/lib/review";
@@ -26,7 +26,7 @@ export default function WordsPage() {
   const [newUnit, setNewUnit] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tableView, setTableView] = useTableView();
+  const [tableDirections, setTableDirections] = useTableDirections();
 
   if (!loaded) return <p className="muted">불러오는 중…</p>;
   if (loadError) return <LoadFailed onRetry={reload} />;
@@ -108,6 +108,12 @@ export default function WordsPage() {
           <button onClick={download}>내보내기</button>
         </div>
       )}
+      {manage && (
+        <div className="panel">
+          <p className="muted small">표에 보여 줄 방향 (여러 개 선택)</p>
+          <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
+        </div>
+      )}
       {manage && adding && <AddPanel onClose={() => setAdding(false)} />}
       {manage && newUnit !== null && (
         <form
@@ -182,11 +188,10 @@ export default function WordsPage() {
 
       <h2>전체 {keyword.trim() ? `(검색 ${shown.length}개)` : `(${words.length}개)`}</h2>
       {manage && editing && <EditPanel key={editing.id} word={editing} onClose={() => setEditingId(null)} />}
-      <TableViewPicker view={tableView} onChange={setTableView} />
       <WordTable
         words={shown}
         now={now}
-        view={tableView}
+        directions={tableDirections}
         empty={keyword.trim() ? "검색 결과가 없어요." : "아직 등록된 단어가 없어요. [단어 관리] → [+ 단어 등록]으로 추가해 주세요."}
         actions={
           manage

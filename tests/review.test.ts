@@ -9,7 +9,6 @@ import {
   bucketOf,
   cooldownCell,
   cooldownText,
-  earliestCooldown,
   kindOf,
   markAsked,
   MAX_PER_DAY,
@@ -372,16 +371,3 @@ describe("단어 표의 쿨 칸과 동그라미 (7절)", () => {
   });
 });
 
-describe("요약 보기: 가장 빠른 쿨 (earliestCooldown)", () => {
-  it("모두 신규면 -", () => {
-    expect(earliestCooldown(makeWord("w"), NOW)).toBe("-");
-  });
-  it("지금 낼 수 있는 카드가 있으면 지금", () => {
-    const w = makeWord("w", { hanzi_meaning: dueRec(at(NOW, -min(1))), pinyin_meaning: dueRec(at(NOW, days(3))) });
-    expect(earliestCooldown(w, NOW)).toBe("지금");
-  });
-  it("아니면 가장 먼저 다시 나올 카드의 쿨", () => {
-    const w = makeWord("w", { hanzi_meaning: dueRec(at(NOW, days(8))), meaning_pinyin: dueRec(at(NOW, days(2) + hours(1))) });
-    expect(earliestCooldown(w, NOW)).toBe("2일");
-  });
-});
