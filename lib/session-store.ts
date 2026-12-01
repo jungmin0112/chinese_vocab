@@ -80,27 +80,28 @@ export function loadDirectionChoice(store = defaultStore()): DirectionChoice {
   return "pinyin_meaning";
 }
 
-/** 단어 표 보기 방식 (7절): 방향별 보기(방향 하나) 또는 요약 보기. */
-export type TableView = { kind: "direction"; direction: Direction } | { kind: "summary" };
-const TABLE_VIEW_KEY = "wordTableView";
+/** 단어 표에 쿨 칸을 보여 줄 방향들 (7절, 다중 선택). 이 기기에 기억한다. */
+const TABLE_DIRECTIONS_KEY = "wordTableDirections";
 
-export function saveTableView(view: TableView, store = defaultStore()): void {
+export function saveTableDirections(directions: Direction[], store = defaultStore()): void {
   try {
-    store?.setItem(TABLE_VIEW_KEY, view.kind === "summary" ? "summary" : view.direction);
+    store?.setItem(TABLE_DIRECTIONS_KEY, JSON.stringify(directions));
   } catch {
     // 무시
   }
 }
 
-/** 고른 보기 방식. 처음엔 퀴즈 탭에서 마지막으로 고른 방향(섞기였으면 병음→뜻)의 방향별 보기. */
-export function loadTableView(store = defaultStore()): TableView {
+/** 고른 방향들 (카드 순서로 정렬). 처음엔 퀴즈 탭에서 마지막으로 고른 방향 하나(섞기였으면 병음→뜻). */
+export function loadTableDirections(store = defaultStore()): Direction[] {
   try {
-    const value = store?.getItem(TABLE_VIEW_KEY);
-    if (value === "summary") return { kind: "summary" };
-    if ((DIRECTIONS as readonly string[]).includes(value ?? "")) return { kind: "direction", direction: value as Direction };
+    const raw = store?.getItem(TABLE_DIRECTIONS_KEY);
+    if (raw) {
+      const list = JSON.parse(raw);
+      if (Array.isArray(list)) return DIRECTIONS.filter((d) => list.includes(d));
+    }
   } catch {
     // 무시
   }
   const choice = loadDirectionChoice(store);
-  return { kind: "direction", direction: choice === "mix" ? "pinyin_meaning" : choice };
+  return [choice === "mix" ? "pinyin_meaning" : choice];
 }

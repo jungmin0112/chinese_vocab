@@ -138,12 +138,10 @@ button.on { background: var(--accent); color: #fff; border-color: var(--accent);
 .unit-head { display: flex; align-items: center; gap: 8px; }
 .unit-head h1 { flex: 1; margin: 8px 0; font-size: 20px; }
 
-/* 단어 표 보기 옵션 (7절) */
-.view-picker { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; font-size: 14px; }
-.view-picker select { flex: 1; min-height: 40px; font-size: 14px; }
-.word-table td.dots { white-space: nowrap; }
-.word-table td.dots .dot { position: relative; cursor: pointer; }
-.word-table td.dots .dot[data-open="1"]::after {
-  content: attr(data-label); position: absolute; top: 100%; left: 0; z-index: 2; white-space: nowrap;
-  font-size: 12px; padding: 2px 6px; border-radius: 6px; background: var(--fg, #111); color: var(--bg, #fff);
-}
+/* 단어 표 쿨 칸: 마지막 평가 색으로 칠함 (7절) */
+.cool { display: inline-block; min-width: 44px; padding: 2px 8px; border-radius: 999px; text-align: center; font-size: 13px; }
+.cool.new { background: #f3f4f6; color: #6b7280; }
+.cool.again { background: #fee2e2; color: #991b1b; }
+.cool.hard { background: #ffedd5; color: #9a3412; }
+.cool.good { background: #dcfce7; color: #166534; }
+.cool.easy { background: #dbeafe; color: #1e40af; }

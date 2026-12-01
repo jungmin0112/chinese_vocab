@@ -3,7 +3,7 @@
  * 영어 단어장 review.py를 카드(단어, 방향) 단위로 옮긴 것. FSRS 계산은 lib/fsrs.ts만 쓴다.
  */
 import { newCard, Scheduler } from "./fsrs";
-import { CardState, DIRECTIONS, type CardRecord, type CardRef, type Direction, type Rating, type Word } from "./types";
+import { CardState, type CardRecord, type CardRef, type Direction, type Rating, type Word } from "./types";
 
 export const MAX_QUESTIONS = 15; // 한 번의 퀴즈에서 낼 수 있는 최대 문제 수
 export const MAX_PER_DAY = 3; // 같은 카드를 하루에 낼 수 있는 최대 횟수
@@ -262,16 +262,3 @@ export function ratingDot(rec: CardRecord): string {
   return rec.lastRating ? DOTS[rec.lastRating] : "⚪";
 }
 
-/**
- * 요약 보기의 "가장 빠른 쿨" (7절): 단어의 모든 방향 카드 중 가장 먼저 다시 나올 카드의 쿨.
- * 지금 낼 수 있는 카드가 있으면 "지금", 모두 신규면 "-", 남은 카드가 모두 오늘 한도를 채웠으면 "오늘은 끝".
- */
-export function earliestCooldown(word: Word, now: Date): string {
-  const cells = DIRECTIONS.map((d) => ({ rec: word.cards[d], cell: cooldownCell(word.cards[d], now) }));
-  const started = cells.filter((c) => c.rec.card !== null);
-  if (started.length === 0) return "-";
-  if (started.some((c) => c.cell === "지금")) return "지금";
-  const waiting = started.filter((c) => c.cell !== "오늘은 끝").map((c) => c.rec.card!.due.getTime() - now.getTime());
-  if (waiting.length === 0) return "오늘은 끝";
-  return roundDuration(Math.min(...waiting));
-}
