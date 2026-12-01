@@ -2,11 +2,11 @@
 
 /**
  * 단어 표 (설계문서 7절). `간화자 | 병음 | 한글 뜻 | 고른 방향마다 쿨 칸`
- * 쿨 칸은 쿨을 글자로 쓰고, 칸을 그 방향 카드의 마지막 평가 색으로 칠한다.
+ * 쿨 칸은 영어 단어장과 같은 쿨 문구(5분 뒤 / 3일 뒤 (12/01) / 지금 가능 (1/3) / 오늘은 끝 (3/3))를 쓰고, 칸을 그 방향 카드의 마지막 평가 색으로 칠한다.
  * [단어 관리]의 [수정] [삭제]는 가로로 밀지 않아도 누를 수 있게 간화자 칸 아래에 둔다.
  */
 import { DIRECTION_LABELS, DIRECTION_SHORT } from "@/lib/quiz";
-import { cooldownCell } from "@/lib/review";
+import { cooldownText } from "@/lib/review";
 import type { Direction, Word } from "@/lib/types";
 
 export default function WordTable({
@@ -49,7 +49,7 @@ export default function WordTable({
               <td className="c3">{w.meanings.join(", ")}</td>
               {directions.map((d) => (
                 <td key={d}>
-                  <span className={`cool ${w.cards[d].lastRating ?? "new"}`}>{cooldownCell(w.cards[d], now)}</span>
+                  <span className={`cool ${w.cards[d].lastRating ?? "new"}`}>{cooldownText(w.cards[d], now)}</span>
                 </td>
               ))}
             </tr>
