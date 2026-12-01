@@ -145,7 +145,7 @@ export default function QuizRunner({ session }: { session: Session }) {
         </button>
       )}
 
-      <button className="link stop" onClick={() => setSession(null)}>
+      <button className="link stop" disabled={saving} onClick={() => setSession(null)}>
         그만하기
       </button>
     </div>
