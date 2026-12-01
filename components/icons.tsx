@@ -22,7 +22,7 @@ export function TrashIcon() {
   );
 }
 
-/** 성분 아이콘: 간화자(字), 한글 뜻(ㄱ과 ㄴ을 합친 모양), 한어병음(Aa). 테두리 있는 네모 안에 그린다. */
+/** 성분 아이콘: 간화자(字), 한글 뜻(가), 한어병음(A). 정민이 준 참고 사진(가 A あ 文 아이콘)처럼 굵은 고딕 글자. 테두리 있는 네모 안에 그린다. */
 export function SideIcon({ side }: { side: Side }) {
   return (
     <svg className="side-icon" viewBox="0 0 24 24" role="img" aria-label={SIDE_NAME[side]}>
@@ -32,10 +32,14 @@ export function SideIcon({ side }: { side: Side }) {
           字
         </text>
       )}
-      {side === "meaning" && <path className="stroke" d="M6 6.5h6v5.5M12 12.5v5h6.5" />}
+      {side === "meaning" && (
+        <text x="12" y="16.8" textAnchor="middle" className="glyph ko">
+          가
+        </text>
+      )}
       {side === "pinyin" && (
-        <text x="12" y="16.5" textAnchor="middle" className="glyph">
-          Aa
+        <text x="12" y="16.8" textAnchor="middle" className="glyph lat">
+          A
         </text>
       )}
     </svg>

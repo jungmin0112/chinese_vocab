@@ -186,11 +186,13 @@ button.on { background: var(--accent); color: #fff; border-color: var(--accent);
 .slots-arrow { width: 44px; height: 22px; fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; }
 .slots-summary { text-align: center; margin: 8px 0 0; }
 
-/* 성분 아이콘 (간화자 字, 뜻 ㄱㄴ, 병음 Aa) */
+/* 성분 아이콘 (간화자 字, 뜻 가, 병음 A) */
 .side-icon { width: 22px; height: 22px; flex: none; vertical-align: middle; }
 .side-icon .frame { fill: none; stroke: currentColor; stroke-width: 1.6; }
 .side-icon .glyph { fill: currentColor; font-size: 11px; font-weight: 700; font-family: -apple-system, "Noto Sans KR", sans-serif; }
 .side-icon .glyph.hz { font-size: 13px; font-family: "PingFang SC", "Noto Sans SC", sans-serif; }
+.side-icon .glyph.ko { font-size: 13px; }
+.side-icon .glyph.lat { font-size: 14px; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
 .side-icon .stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dir-icon { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
 .dir-arrow { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
