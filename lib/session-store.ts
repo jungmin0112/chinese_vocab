@@ -3,7 +3,7 @@
  * 퀴즈 탭에서 마지막으로 고른 방향도 여기에 기억한다.
  */
 import type { Session } from "./quiz";
-import { DIRECTION_SIDES, DIRECTIONS, type Direction, type Side } from "./types";
+import { DIRECTION_SIDES, DIRECTIONS, type Direction, type Side, type UnitFilter } from "./types";
 
 export interface KeyValueStore {
   getItem(key: string): string | null;
@@ -159,4 +159,32 @@ export function loadQuizSlots(store = defaultStore()): QuizSlots {
   if (choice === "mix") return { from: null, to: null };
   const [from, to] = DIRECTION_SIDES[choice];
   return { from, to };
+}
+
+/** 퀴즈 탭 단원 필터 (5절). 새로고침하거나 나갔다 와도 유지되도록 이 기기에 기억한다. */
+const FILTER_KEY = "quizFilter";
+
+export function saveQuizFilter(filter: UnitFilter, store = defaultStore()): void {
+  try {
+    store?.setItem(FILTER_KEY, JSON.stringify(filter));
+  } catch {
+    // 무시
+  }
+}
+
+/** 기억한 필터. 지금 있는 단원(unitIds)만 남긴다 — 지워진 단원이 '포함'으로 남아 아무 단어도 안 나오는 일을 막는다. */
+export function loadQuizFilter(unitIds: string[], store = defaultStore()): UnitFilter {
+  try {
+    const raw = store?.getItem(FILTER_KEY);
+    if (!raw) return {};
+    const saved = JSON.parse(raw) as Record<string, unknown>;
+    const out: UnitFilter = {};
+    for (const id of unitIds) {
+      const v = saved?.[id];
+      if (v === "include" || v === "exclude") out[id] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
 }

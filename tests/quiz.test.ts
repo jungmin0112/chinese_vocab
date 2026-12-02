@@ -22,7 +22,9 @@ import {
   clearSession,
   directionsOf,
   loadDirectionChoice,
+  loadQuizFilter,
   loadSession,
+  saveQuizFilter,
   saveDirectionChoice,
   saveSession,
   type KeyValueStore,
@@ -393,3 +395,24 @@ describe("이어풀기 (session-store)", () => {
 
 // 타입만 쓰는 import가 지워지지 않도록
 export type _T = Session | CardRef;
+
+describe("퀴즈 필터 기억 (5절)", () => {
+  const memory = (): KeyValueStore => {
+    const m = new Map<string, string>();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
+  };
+  it("저장한 필터를 다시 읽는다", () => {
+    const store = memory();
+    saveQuizFilter({ u1: "include", u2: "exclude" }, store);
+    expect(loadQuizFilter(["u1", "u2", "u3"], store)).toEqual({ u1: "include", u2: "exclude" });
+  });
+  it("지워진 단원과 잘못된 값은 버리고, 저장이 없거나 깨졌으면 빈 필터", () => {
+    const store = memory();
+    saveQuizFilter({ u1: "include", gone: "include" }, store);
+    expect(loadQuizFilter(["u1"], store)).toEqual({ u1: "include" });
+    expect(loadQuizFilter(["u1"], memory())).toEqual({});
+    const broken = memory();
+    broken.setItem("quizFilter", "{bad");
+    expect(loadQuizFilter(["u1"], broken)).toEqual({});
+  });
+});

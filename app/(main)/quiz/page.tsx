@@ -9,7 +9,7 @@ import QuizResults from "@/components/quiz-results";
 import { useNow } from "@/components/use-now";
 import { cycleFilter, dropDeleted, filterWords, isFinished } from "@/lib/quiz";
 import DirectionSlots from "@/components/direction-slots";
-import { directionsOfSlots, loadQuizSlots, saveQuizSlots, type QuizSlots } from "@/lib/session-store";
+import { directionsOfSlots, loadQuizFilter, loadQuizSlots, saveQuizFilter, saveQuizSlots, type QuizSlots } from "@/lib/session-store";
 import type { UnitFilter } from "@/lib/types";
 
 export default function QuizPage() {
@@ -58,11 +58,23 @@ function QuizStart({ words, units }: { words: ReturnType<typeof useApp>["words"]
   const now = useNow();
   // 고른 방향은 이 기기에 기억해서 퀴즈를 마치고 돌아와도 그대로다
   const [slots, setSlots] = useState<QuizSlots>({ from: "pinyin", to: "meaning" });
-  const [filter, setFilter] = useState<UnitFilter>({});
+  // 단원 필터도 이 기기에 기억한다 (새로고침·탭 이동 뒤에도 유지)
+  const [filter, setFilterState] = useState<UnitFilter>({});
+  const [filterLoaded, setFilterLoaded] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => setSlots(loadQuizSlots()), []);
+  const unitKey = units.map((u) => u.id).join(",");
+  useEffect(() => {
+    setFilterState(loadQuizFilter(units.map((u) => u.id)));
+    setFilterLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unitKey]);
+  function setFilter(next: UnitFilter) {
+    setFilterState(next);
+    if (filterLoaded) saveQuizFilter(next);
+  }
 
   const directions = directionsOfSlots(slots);
   const candidates = filterWords(words, filter);
