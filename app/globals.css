@@ -355,3 +355,6 @@ p.muted.small { margin: 0 0 8px; }
 .account-actions { display: flex; flex-direction: column; gap: 10px; }
 .confirm-box { border: 2px solid var(--danger); border-radius: 16px; padding: 12px 14px; font-size: 14px; }
 .confirm-box p { margin: 0 0 8px; }
+/* 추천 단어 받기 (12/3): 관리 버튼 4개를 2줄로 두어 글자가 꺾이지 않게 */
+.manage-bar { display: grid; grid-template-columns: 1fr 1fr; }
+.manage-bar button { white-space: nowrap; }
