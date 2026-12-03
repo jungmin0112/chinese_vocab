@@ -41,8 +41,7 @@ export function RecommendedPanel({ onClose }: { onClose: () => void }) {
     <div className="panel">
       <h3>추천 단어 받기</h3>
       <p className="muted small">
-        중국어 시험범위 단어 {RECOMMENDED_WORDS.length}개를 단원({unitNames.join("·")})까지 그대로 내 단어장에 넣어요.
-        이미 있는 단어는 새 뜻만 보태고, 학습 기록은 그대로 둬요.
+        중국어 시험범위 단어({unitNames.join(", ")}) {RECOMMENDED_WORDS.length}개
       </p>
       {busy && progress && (
         <p className="muted small" role="status">받는 중… {progress.done}/{progress.total}</p>

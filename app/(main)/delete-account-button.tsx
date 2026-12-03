@@ -47,7 +47,7 @@ export default function DeleteAccountButton() {
   }
   return (
     <div className="confirm-box" role="alertdialog" aria-labelledby="delete-title">
-      <p id="delete-title"><b>정말 탈퇴할까요?</b> 계정과 등록한 단어, 학습 기록이 모두 지워지고 되돌릴 수 없어요.</p>
+      <p id="delete-title"><b>정말 탈퇴하시겠습니까?</b></p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="btn-row">
         <button type="button" className="danger" disabled={busy} onClick={remove}>정말 탈퇴</button>

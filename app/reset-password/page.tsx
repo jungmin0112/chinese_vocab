@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { authErrorText, MIN_PASSWORD } from "@/lib/auth-errors";
+import { authErrorText, PASSWORD_RULE } from "@/lib/auth-errors";
 import { FAKE_MODE } from "@/lib/fake-mode";
 
 /** 새 비밀번호 정하기. 재설정 메일 링크로 오거나, 홈의 [비밀번호 바꾸기]로 온다(로그인 상태). */
@@ -52,7 +52,7 @@ export default function ResetPasswordPage() {
           <label htmlFor="confirm-password">새 비밀번호 확인</label>
           <input id="confirm-password" type="password" autoComplete="new-password"
             value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          <p className="muted small">{MIN_PASSWORD}자 이상. 다른 사이트에서 쓰는 비밀번호는 쓰지 마세요.</p>
+          <p className="muted small">{PASSWORD_RULE} 다른 사이트에서 쓰는 비밀번호는 쓰지 마세요.</p>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="btn-row">
             <button className="primary" type="submit" disabled={busy}>바꾸기</button>
