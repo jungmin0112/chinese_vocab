@@ -345,3 +345,13 @@ p.muted.small { margin: 0 0 8px; }
 .word-list td { padding-top: 5px; padding-bottom: 5px; }
 .word-list .wl-dir { padding-top: 4px; padding-bottom: 4px; }
 .bottom { margin-top: 24px; }
+
+/* 보안 보완 (12/3): 로그인 화면 개인정보 안내, 계정 버튼, 탈퇴 확인 */
+.login-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.privacy-note { margin-top: 24px; padding: 14px 16px; border: 2px solid var(--line); border-radius: 16px; font-size: 13px; color: var(--muted); }
+.privacy-note h2 { font-size: 15px; margin: 0 0 8px; color: var(--fg); }
+.privacy-note ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.privacy-note b { color: var(--fg); }
+.account-actions { display: flex; flex-direction: column; gap: 10px; }
+.confirm-box { border: 2px solid var(--danger); border-radius: 16px; padding: 12px 14px; font-size: 14px; }
+.confirm-box p { margin: 0 0 8px; }

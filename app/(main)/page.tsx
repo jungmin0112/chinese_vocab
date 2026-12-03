@@ -12,6 +12,7 @@ import { DIRECTIONS, type Direction, type Word } from "@/lib/types";
 import LoadFailed from "@/components/load-failed";
 import { loadTableDirections } from "@/lib/session-store";
 import LogoutButton from "./logout-button";
+import DeleteAccountButton from "./delete-account-button";
 
 // 홈 퀴즈는 6방향 섞기 (12/2 정민 결정). 퀴즈 탭의 방향 선택과는 따로다.
 const HOME_DIRECTIONS: Direction[] = [...DIRECTIONS];
@@ -79,8 +80,10 @@ export default function Home() {
           />
         </>
       )}
-      <div className="bottom">
+      <div className="bottom account-actions">
         <LogoutButton />
+        <Link href="/reset-password" className="button">비밀번호 바꾸기</Link>
+        <DeleteAccountButton />
       </div>
     </>
   );

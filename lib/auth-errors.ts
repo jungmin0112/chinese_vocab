@@ -1,9 +1,26 @@
 /** 로그인·가입 오류를 화면 문구로 바꾼다 (설계문서 14절 로그인). */
-export const MIN_PASSWORD = 6;
+export const MIN_PASSWORD = 8;
 
-function validate(email: string, password: string): string | null {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "이메일 형식이 올바르지 않아요.";
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * 입력 확인. 비밀번호 길이는 새 비밀번호(가입·재설정)에만 본다.
+ * 12/3 이전에 6~7자로 가입한 사람도 로그인은 되어야 하기 때문이다.
+ */
+function validate(email: string, password: string, mode: "login" | "signup" = "login"): string | null {
+  if (!EMAIL_RE.test(email.trim())) return "이메일 형식이 올바르지 않아요.";
+  if (mode === "login" && password.length === 0) return "비밀번호를 입력해 주세요.";
+  if (mode === "signup") return validateNewPassword(password);
+  return null;
+}
+
+function validateEmail(email: string): string | null {
+  return EMAIL_RE.test(email.trim()) ? null : "이메일 형식이 올바르지 않아요.";
+}
+
+function validateNewPassword(password: string, confirm?: string): string | null {
   if (password.length < MIN_PASSWORD) return `비밀번호는 ${MIN_PASSWORD}자 이상이어야 해요.`;
+  if (confirm !== undefined && password !== confirm) return "두 비밀번호가 서로 달라요.";
   return null;
 }
 
@@ -18,6 +35,8 @@ function fromSupabase(error: { code?: string; message?: string }): string {
       return "이미 가입된 이메일이에요. 로그인해 주세요.";
     case "weak_password":
       return `비밀번호는 ${MIN_PASSWORD}자 이상이어야 해요.`;
+    case "same_password":
+      return "지금 쓰는 비밀번호와 다른 비밀번호를 입력해 주세요.";
     case "email_address_invalid":
     case "validation_failed":
       return "이메일 형식이 올바르지 않아요.";
@@ -25,8 +44,14 @@ function fromSupabase(error: { code?: string; message?: string }): string {
     case "over_request_rate_limit":
       return "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.";
     default:
-      return "로그인하지 못했어요. 다시 시도해 주세요.";
+      return "처리하지 못했어요. 다시 시도해 주세요.";
   }
 }
 
-export const authErrorText = { validate, fromSupabase };
+/** 메일 링크로 만든 세션이 비밀번호 재설정용인지 (JWT의 amr에 recovery가 있으면 재설정). */
+function isRecovery(claims: { amr?: unknown } | null | undefined): boolean {
+  const amr = claims?.amr;
+  return Array.isArray(amr) && amr.some((a) => a && typeof a === "object" && (a as { method?: string }).method === "recovery");
+}
+
+export const authErrorText = { validate, validateEmail, validateNewPassword, fromSupabase, isRecovery };
