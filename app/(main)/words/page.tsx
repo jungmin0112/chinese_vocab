@@ -8,6 +8,7 @@ import LoadFailed from "@/components/load-failed";
 import { useNow } from "@/components/use-now";
 import { useUnitQuiz } from "@/components/use-unit-quiz";
 import { AddPanel, EditPanel } from "@/components/word-panels";
+import { RecommendedPanel } from "@/components/recommended-panel";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import WordTable from "@/components/word-table";
 import { exportAll, getDb } from "@/lib/db";
@@ -23,6 +24,7 @@ export default function WordsPage() {
   const [keyword, setKeyword] = useState("");
   const [manage, setManage] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [recommending, setRecommending] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newUnit, setNewUnit] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
@@ -106,6 +108,7 @@ export default function WordsPage() {
         <div className="manage-bar">
           <button onClick={() => setAdding(true)}>+ 단어 등록</button>
           <button onClick={() => setNewUnit("")}>+ 단원</button>
+          <button onClick={() => setRecommending(true)}>추천 단어 받기</button>
           <button onClick={download}>내보내기</button>
         </div>
       )}
@@ -115,6 +118,7 @@ export default function WordsPage() {
           <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
         </div>
       )}
+      {manage && recommending && <RecommendedPanel onClose={() => setRecommending(false)} />}
       {manage && adding && <AddPanel onClose={() => setAdding(false)} />}
       {manage && newUnit !== null && (
         <form
@@ -191,7 +195,7 @@ export default function WordsPage() {
         words={shown}
         now={now}
         directions={tableDirections}
-        empty={keyword.trim() ? "검색 결과가 없어요." : "아직 등록된 단어가 없어요. [단어 관리] → [+ 단어 등록]으로 추가해 주세요."}
+        empty={keyword.trim() ? "검색 결과가 없어요." : "아직 등록된 단어가 없어요. [단어 관리] → [추천 단어 받기]로 시험범위 단어를 한 번에 받거나 [+ 단어 등록]으로 추가해 주세요."}
         actions={
           manage
             ? (w) => (
