@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { authErrorText, MIN_PASSWORD } from "@/lib/auth-errors";
+import { authErrorText, PASSWORD_RULE } from "@/lib/auth-errors";
 import PrivacyNote from "@/components/privacy-note";
 
 function LoginForm() {
@@ -96,7 +96,7 @@ function LoginForm() {
               autoComplete={mode === "login" ? "current-password" : "new-password"}
               value={password} onChange={(e) => setPassword(e.target.value)} />
             {mode === "signup" && (
-              <p className="muted small">{MIN_PASSWORD}자 이상. 다른 사이트에서 쓰는 비밀번호는 쓰지 마세요.</p>
+              <p className="muted small">{PASSWORD_RULE} 다른 사이트에서 쓰는 비밀번호는 쓰지 마세요.</p>
             )}
           </>
         )}
