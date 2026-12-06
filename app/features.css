@@ -236,8 +236,11 @@ button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size:
   background-size: 100% 1px, 1px 100%; background-position: center; background-repeat: no-repeat;
 }
 .practice-result { font-size: 13px; min-height: 18px; color: var(--muted); }
-.practice-result.ok { color: var(--ok); font-weight: 700; }
-.practice-result.some { color: var(--danger); }
+.practice-result { font-weight: 700; color: var(--fg); }
+.practice-box { position: relative; overflow: hidden; }
+.practice-guide, .practice-ink { position: absolute; inset: 0; }
+.practice-ink { touch-action: none; }
+.practice-actions { display: flex; align-items: center; gap: 8px; }
 .practice-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
 .practice-pages { display: flex; align-items: center; gap: 10px; }
 .practice-bar button.small { min-width: 44px; }

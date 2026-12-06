@@ -6,14 +6,15 @@
  *
  * 세 가지 보기가 같은 크기의 칸을 쓴다 (12/6 정민: 넘어갈 때마다 크기가 달라 불편).
  * - 획순: 글자마다 한 획씩 그린다. 칸을 누르면 다시 그린다.
- * - 쓰기 연습: 한 획씩 맞춰 쓴다(틀린 획은 받지 않고 3번 틀리면 그 획을 보여 줌).
- * - 겹쳐 쓰기: 흐린 글자 위에 다음 획이 그려지는 것을 보며 따라 쓴다.
+ * - 쓰기 연습: 빈 칸에 자유롭게 쓴다. [채점]을 누르면 글자마다 완성도를 퍼센트로 보여 준다(lib/stroke-score).
+ * - 겹쳐 쓰기: 흐린 글자 위에 다음 획이 그려지는 것을 보며 자유롭게 따라 쓴다. 채점은 같다.
  * 바꾸기는 꾹 누르기: 획순 ⇄ 쓰기 연습(0.55초), 쓰기 연습에서 더 오래(1.6초) 누르면 점점 세지는 진동과 함께 겹쳐 쓰기.
  * 겹쳐 쓰기에서 꾹 누르면 쓰기 연습으로 돌아간다. 보기를 바꿔도 쓰던 글씨는 그대로 남는다.
  */
 import { useEffect, useRef, useState } from "react";
 import type HanziWriterType from "hanzi-writer";
 import { vibrate } from "@/lib/haptics";
+import { scoreCharacter, type Pt } from "@/lib/stroke-score";
 
 const CDN = "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/";
 const PER_PAGE = 4;
@@ -41,7 +42,18 @@ export function strokeChars(hanzi: string): string[] {
   return [...hanzi].filter((c) => /\p{Script=Han}/u.test(c));
 }
 
-async function loadChar(char: string) {
+const charCache = new Map<string, Promise<{ medians: Pt[][] }>>();
+function loadChar(char: string) {
+  let p = charCache.get(char);
+  if (!p) {
+    p = fetchChar(char);
+    p.catch(() => charCache.delete(char));
+    charCache.set(char, p);
+  }
+  return p;
+}
+
+async function fetchChar(char: string) {
   const local = await fetch(`/strokes/${char.codePointAt(0)!.toString(16)}.json`);
   if (local.ok) return local.json();
   const remote = await fetch(`${CDN}${encodeURIComponent(char)}.json`);
@@ -116,83 +128,131 @@ function OrderBox({ char, size, onReady }: { char: string; size: number; onReady
 
 /* ---------- 쓰기 칸 (쓰기 연습 / 겹쳐 쓰기) ---------- */
 
+const PAD = 6;
+/** 꾹 눌러 보기를 바꿀 때 찍힌 점은 획으로 치지 않는다 */
+const TAP_MOVE = 12;
+const TAP_HOLD = 400;
+
+/** 화면 좌표 → 자료 좌표(1024 칸). Hanzi Writer의 Positioner와 같은 계산. */
+function toData(size: number, [px, py]: Pt): Pt {
+  const scale = (size - 2 * PAD) / 1024;
+  const yOffset = 124 * scale + PAD;
+  return [(px - PAD) / scale, (size - yOffset - py) / scale];
+}
+
+const pathOf = (pts: Pt[]) =>
+  pts.length === 1 ? `M${pts[0][0]} ${pts[0][1]}h0.01` : "M" + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L");
+
+/**
+ * 자유롭게 쓰는 칸 (12/6 정민: 획마다 맞고 틀림을 따지지 않고, 다 쓴 뒤 완성도만 본다).
+ * 겹쳐 쓰기는 흐린 글자를 깔고, 지금까지 쓴 획 수 다음 순번의 획을 파랗게 그려 보인다.
+ */
 function WriteBox({
   char,
   size,
-  round,
   trace,
-  onDone,
+  onChange,
 }: {
   char: string;
   size: number;
-  round: number;
   trace: boolean;
-  onDone: (mistakes: number) => void;
+  onChange: (strokes: Pt[][]) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const done = useRef(onDone);
-  done.current = onDone;
-  const [failed, setFailed] = useState(false);
+  const writer = useRef<HanziWriterType | null>(null);
+  const changed = useRef(onChange);
+  changed.current = onChange;
+  const [strokes, setStrokes] = useState<Pt[][]>([]);
+  const [drawing, setDrawing] = useState<Pt[] | null>(null);
+  const live = useRef<{ pts: Pt[]; at: number; id: number } | null>(null);
+  const width = Math.max(4, Math.round(size / 18));
 
+  // 겹쳐 쓰기: 흐린 글자와 다음 획 그려 보이기
   useEffect(() => {
+    if (!trace) return;
     let alive = true;
-    let writer: HanziWriterType | null = null;
-    let hintTimer: ReturnType<typeof setTimeout> | null = null;
-    // 겹쳐 쓰기: 다음에 쓸 획을 그려 보이고, 쓸 때까지 2초마다 다시 그린다
-    const showNext = (i: number, delay: number) => {
-      if (hintTimer) clearTimeout(hintTimer);
-      hintTimer = setTimeout(() => {
-        if (!alive || !writer) return;
-        writer.highlightStroke(i);
-        showNext(i, TRACE_REPEAT);
-      }, delay);
-    };
-    const stopHint = () => {
-      if (hintTimer) clearTimeout(hintTimer);
-      hintTimer = null;
-    };
     import("hanzi-writer").then(({ default: HanziWriter }) => {
       if (!alive || !box.current) return;
       box.current.innerHTML = "";
-      writer = HanziWriter.create(box.current, char, {
+      writer.current = HanziWriter.create(box.current, char, {
         width: size,
         height: size,
-        padding: 6,
+        padding: PAD,
         showCharacter: false,
-        showOutline: trace,
-        showHintAfterMisses: trace ? 1 : 3,
-        highlightOnComplete: true,
-        strokeColor: cssVar("--fg", "#1a1a1a"),
-        drawingColor: cssVar("--fg", "#1a1a1a"),
-        highlightColor: trace ? cssVar("--accent", "#1cb0f6") : cssVar("--ok", "#58cc02"),
+        showOutline: true,
+        highlightColor: cssVar("--accent", "#1cb0f6"),
         outlineColor: cssVar("--line", "#e5e7eb"),
-        strokeHighlightSpeed: trace ? 0.5 : 2, // 겹쳐 쓰기는 획이 그려지는 게 보이도록 천천히
-        drawingWidth: Math.max(4, Math.round(size / 18)),
+        strokeHighlightSpeed: 0.5,
         charDataLoader: loader,
-        onLoadCharDataError: () => alive && setFailed(true),
       });
-      writer.quiz({
-        onCorrectStroke: ({ strokeNum, strokesRemaining }) => {
-          if (!trace) return;
-          if (strokesRemaining > 0) showNext(strokeNum + 1, 250);
-          else stopHint();
-        },
-        onComplete: ({ totalMistakes }) => {
-          stopHint();
-          if (alive) done.current(totalMistakes);
-        },
-      });
-      if (trace) showNext(0, 300);
     });
     return () => {
       alive = false;
-      if (hintTimer) clearTimeout(hintTimer);
-      writer?.cancelQuiz();
+      writer.current = null;
     };
-  }, [char, size, round, trace]);
+  }, [char, size, trace]);
 
-  if (failed) return <div className="stroke-box stroke-missing" style={{ width: size, height: size }}>{char}</div>;
-  return <div ref={box} className={`practice-box${trace ? " trace" : ""}`} style={{ width: size, height: size }} aria-label={`${char} 쓰기 칸`} />;
+  const next = strokes.length;
+  useEffect(() => {
+    if (!trace) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const show = (delay: number) => {
+      timer = setTimeout(() => {
+        const w = writer.current;
+        // 자료 획 수보다 많이 쓰면 더 보이지 않는다(highlightStroke는 없는 번호를 무시)
+        if (w) w.highlightStroke(next);
+        show(TRACE_REPEAT);
+      }, delay);
+    };
+    show(next === 0 ? 300 : 250);
+    return () => clearTimeout(timer);
+  }, [trace, next]);
+
+  const point = (e: React.PointerEvent): Pt => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  const finish = () => {
+    const l = live.current;
+    live.current = null;
+    setDrawing(null);
+    if (!l) return;
+    const [x0, y0] = l.pts[0];
+    const moved = l.pts.some(([x, y]) => Math.abs(x - x0) + Math.abs(y - y0) > TAP_MOVE);
+    if (!moved && Date.now() - l.at > TAP_HOLD) return;
+    const all = [...strokes, l.pts];
+    setStrokes(all);
+    changed.current(all.map((st) => st.map((p) => toData(size, p))));
+  };
+
+  return (
+    <div className={`practice-box${trace ? " trace" : ""}`} style={{ width: size, height: size }} aria-label={`${char} 쓰기 칸`}>
+      {trace && <div ref={box} className="practice-guide" />}
+      <svg
+        className="practice-ink"
+        width={size}
+        height={size}
+        onPointerDown={(e) => {
+          if (live.current) return;
+          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+          live.current = { pts: [point(e)], at: Date.now(), id: e.pointerId };
+          setDrawing(live.current.pts);
+        }}
+        onPointerMove={(e) => {
+          const l = live.current;
+          if (!l || l.id !== e.pointerId) return;
+          l.pts = [...l.pts, point(e)];
+          setDrawing(l.pts);
+        }}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+      >
+        {[...strokes, ...(drawing ? [drawing] : [])].map((st, i) => (
+          <path key={i} d={pathOf(st)} fill="none" stroke="var(--fg)" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+      </svg>
+    </div>
+  );
 }
 
 /* ---------- 꾹 누르기 ---------- */
@@ -271,8 +331,8 @@ function useModePress(mode: StrokeMode, setMode: (m: StrokeMode) => void) {
 
 const HINT: Record<StrokeMode, string> = {
   order: "글자를 누르면 다시 그립니다. 꾹 누르면 쓰기 연습으로 바뀝니다.",
-  practice: "획순대로 한 획씩 써 보십시오. 꾹 누르면 획순 보기로, 더 오래 누르면 겹쳐 쓰기로 바뀝니다.",
-  trace: "파랗게 그려지는 획을 따라 써 보십시오. 꾹 누르면 쓰기 연습으로 돌아갑니다.",
+  practice: "자유롭게 써 보고 [채점]을 누르십시오. 꾹 누르면 획순 보기로, 더 오래 누르면 겹쳐 쓰기로 바뀝니다.",
+  trace: "파랗게 그려지는 획을 따라 쓰고 [채점]을 누르십시오. 꾹 누르면 쓰기 연습으로 돌아갑니다.",
 };
 
 export const MODE_TITLE: Record<StrokeMode, string> = { order: "획순", practice: "쓰기 연습", trace: "겹쳐 쓰기" };
@@ -286,7 +346,9 @@ export default function StrokeStage({ hanzi, onModeChange }: { hanzi: string; on
   const [mounted, setMounted] = useState<Record<StrokeMode, boolean>>({ order: true, practice: false, trace: false });
   const [page, setPage] = useState(0);
   const [rounds, setRounds] = useState({ practice: 0, trace: 0 });
-  const [mistakes, setMistakes] = useState<Record<"practice" | "trace", Record<number, number>>>({ practice: {}, trace: {} });
+  type WriteMode = "practice" | "trace";
+  const ink = useRef<Record<WriteMode, Record<number, Pt[][]>>>({ practice: {}, trace: {} });
+  const [scores, setScores] = useState<Record<WriteMode, Record<number, number | null> | null>>({ practice: null, trace: null });
   const writers = useRef<(HanziWriterType | null | undefined)[]>([]);
   const played = useRef(-1);
 
@@ -346,8 +408,27 @@ export default function StrokeStage({ hanzi, onModeChange }: { hanzi: string; on
       return;
     }
     const m = mode;
+    ink.current[m] = {};
     setRounds((r) => ({ ...r, [m]: r[m] + 1 }));
-    setMistakes((all) => ({ ...all, [m]: {} }));
+    setScores((all) => ({ ...all, [m]: null }));
+  }
+
+  /** 다 쓴 뒤 글자마다 완성도. 자료를 못 읽은 글자는 null. */
+  async function grade() {
+    if (mode === "order") return;
+    const m = mode;
+    const result: Record<number, number | null> = {};
+    await Promise.all(
+      chars.map(async (c, i) => {
+        try {
+          const { medians } = await loadChar(c);
+          result[i] = scoreCharacter(ink.current[m][i] ?? [], medians);
+        } catch {
+          result[i] = null;
+        }
+      }),
+    );
+    setScores((all) => ({ ...all, [m]: result }));
   }
 
   if (chars.length === 0) return null;
@@ -355,7 +436,7 @@ export default function StrokeStage({ hanzi, onModeChange }: { hanzi: string; on
   const layer = (m: StrokeMode) => (
     <div className="stroke-layer" hidden={mode !== m} style={{ gap: GAP }}>
       {chars.map((c, i) => {
-        const result = m === "order" ? undefined : mistakes[m][i];
+        const score = m === "order" ? undefined : scores[m]?.[i];
         return (
           <div key={`${key}-${i}`} className="practice-cell" style={{ width: size, display: onPage(i) ? undefined : "none" }}>
             {m === "order" ? (
@@ -369,21 +450,27 @@ export default function StrokeStage({ hanzi, onModeChange }: { hanzi: string; on
               />
             ) : (
               <WriteBox
+                key={rounds[m]}
                 char={c}
                 size={size}
-                round={rounds[m]}
                 trace={m === "trace"}
-                onDone={(k) => setMistakes((all) => ({ ...all, [m]: { ...all[m], [i]: k } }))}
+                onChange={(st) => {
+                  ink.current[m][i] = st;
+                  // 채점 뒤 다시 쓰면 그 글자 점수는 지운다
+                  setScores((all) => (all[m]?.[i] === undefined ? all : { ...all, [m]: { ...all[m], [i]: undefined } }));
+                }}
               />
             )}
-            <span className={`practice-result${result === undefined ? "" : result === 0 ? " ok" : " some"}`}>
-              {result === undefined ? " " : result === 0 ? "완벽" : `틀린 획 ${result}`}
-            </span>
+            {m !== "order" && <span className="practice-result">{score === undefined ? " " : score === null ? "–" : `${score}%`}</span>}
           </div>
         );
       })}
     </div>
   );
+
+  const shownScores = mode === "order" ? null : scores[mode];
+  const graded = shownScores ? Object.values(shownScores).filter((v): v is number => typeof v === "number") : [];
+  const average = graded.length === chars.length && graded.length > 0 ? Math.round(graded.reduce((a, b) => a + b, 0) / graded.length) : null;
 
   return (
     <div className="stroke-stage" ref={wrap}>
@@ -413,9 +500,15 @@ export default function StrokeStage({ hanzi, onModeChange }: { hanzi: string; on
             <span />
           )}
           {mode !== "order" && (
-            <button type="button" className="small" onClick={restart}>
-              다시 쓰기
-            </button>
+            <div className="practice-actions">
+              {average !== null && chars.length > 1 && <span className="small">평균 {average}%</span>}
+              <button type="button" className="small" onClick={restart}>
+                다시 쓰기
+              </button>
+              <button type="button" className="small primary-sm" onClick={grade}>
+                채점
+              </button>
+            </div>
           )}
         </div>
       )}
