@@ -20,16 +20,31 @@ button.cool-box.note-cell.leaving { animation: note-leave 0.22s ease-in forwards
 @media (prefers-reduced-motion: reduce) { button.cool-box.note-cell { animation: none; } }
 
 .settings-head { margin-bottom: 4px; }
-/* 설정 탭: 위 탭 줄 + 옆으로 넘기는 칸 (12/6 정민: 간격 넉넉하게) */
-.settings-tabs { display: flex; gap: 8px; margin: 4px 0 20px; }
-button.settings-tab { flex: 1; min-height: 0; padding: 10px 4px; font-size: 15px; }
-button.settings-tab.on { border-color: var(--accent); color: var(--accent); }
-.settings-pager {
-  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  margin: 0 -12px; align-items: flex-start; overscroll-behavior-x: contain; overflow-y: hidden;
+/* 설정 첫 화면: 갤럭시 설정식 목록 (12/6 정민) */
+h1.settings-title { font-size: 34px; margin: 18px 4px 22px; }
+h1.settings-sub-title { font-size: 26px; margin: 10px 0 22px; }
+a.profile-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: var(--fg);
+  border: 2px solid var(--line); border-radius: 24px; padding: 18px 18px 18px 20px; margin-bottom: 10px;
 }
-.settings-pager::-webkit-scrollbar { display: none; }
-.settings-pane { flex: 0 0 100%; scroll-snap-align: start; padding: 0 12px; box-sizing: border-box; min-width: 0; }
+.profile-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.profile-text b { font-size: 20px; }
+.profile-text .muted { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-avatar {
+  flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff;
+  display: grid; place-items: center; font-family: var(--round); font-size: 24px;
+}
+.set-group { margin-top: 22px; }
+.set-group h2 { font-family: var(--round); font-weight: 400; font-size: 15px; color: var(--muted); margin: 0 0 8px 8px; }
+.set-list { border: 2px solid var(--line); border-radius: 24px; overflow: hidden; }
+a.set-row { display: flex; align-items: center; gap: 16px; padding: 14px 18px; text-decoration: none; color: var(--fg); }
+a.set-row:active { background: var(--line); }
+a.set-row + a.set-row::before { content: ""; position: absolute; top: 0; left: 72px; right: 18px; border-top: 2px solid var(--line); }
+.set-row { position: relative; }
+.set-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 17px; }
+.set-sub { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-icon { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
+.set-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .settings-group { margin: 0 0 36px; }
 .settings-group h2 { font-family: var(--round); font-weight: 400; font-size: 20px; margin: 0 0 12px; }
 .settings-desc { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 14px; }
@@ -99,6 +114,23 @@ body.sheet-open { overflow: hidden; }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 .sheet-handle { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
+/* 단어 카드: 떠 있는 카드 팝업, 아래로 밀어 닫기 (12/6) */
+.card-backdrop { align-items: flex-end; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+.sheet.card-pop {
+  max-height: 84vh; border-radius: 24px; border: 2px solid var(--line);
+  box-shadow: 0 6px 0 var(--line), 0 18px 40px rgba(0, 0, 0, 0.28);
+  padding-bottom: 24px; overscroll-behavior: contain;
+  transition: transform 0.2s ease-out;
+  animation: card-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+.sheet.card-pop.dragging { transition: none; }
+.sheet-backdrop.closing .sheet.card-pop { animation: card-out 0.2s ease-in forwards; }
+@keyframes card-in { from { transform: translateY(110%) rotate(4deg); } to { transform: translateY(0) rotate(0); } }
+@keyframes card-out { to { transform: translateY(115%) rotate(5deg); } }
+.quiz-card {
+  border: 2px solid var(--line); border-radius: 24px; padding: 4px 18px 22px;
+  box-shadow: 0 6px 0 var(--line);
+}
 button.sheet-close {
   position: absolute; top: 10px; right: 12px; min-height: 0; width: 40px; height: 40px; padding: 0;
   border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 20px;
@@ -158,7 +190,7 @@ button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size:
 .write-guess { text-align: center; margin: 12px 0 0; }
 /* 채점 뒤: 단어 카드는 문제 아래, 평가 버튼은 아래에 떠 있는 층 (20절) */
 .quiz.graded { padding-bottom: 200px; }
-.quiz-card { margin-top: 24px; padding-top: 4px; border-top: 2px solid var(--line); }
+.quiz-card { margin-top: 24px; }
 .quiz-dock {
   position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 15;
   padding: 44px 16px 6px; isolation: isolate;

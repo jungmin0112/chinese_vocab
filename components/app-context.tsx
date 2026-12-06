@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { getDb } from "@/lib/db";
 import { isFinished, newNoteSession, newSession, type Session } from "@/lib/quiz";
 import { todayKst } from "@/lib/review";
-import { loadSettings } from "@/lib/settings";
+import { loadSettings, strokeLimitOf } from "@/lib/settings";
 import { clearSession, loadSession, saveSession } from "@/lib/session-store";
 import type { Direction, Unit, Word } from "@/lib/types";
 
@@ -105,7 +105,7 @@ export function AppProvider({ userId, email, children }: { userId: string; email
     async ({ mode, directions, candidates }) => {
       const now = new Date();
       const s = loadSettings();
-      const made = newSession(words, { mode, directions, now, candidates, fakes: s.fakeChoices, formats: { example: s.exampleRatio, write: s.writeRatio } });
+      const made = newSession(words, { mode, directions, now, candidates, fakes: s.fakeChoices, formats: { example: s.exampleRatio, write: s.writeRatio, maxStrokes: strokeLimitOf(s.writeMaxStrokes) } });
       if (!made) return false;
       const byId = new Map(made.words.map((w) => [w.id, w]));
       try {
@@ -129,7 +129,7 @@ export function AppProvider({ userId, email, children }: { userId: string; email
     // 풀던 일반 퀴즈가 있으면 시작하지 않는다 (화면에서도 버튼을 막는다)
     if (resumable || (sessionRef.current && !isFinished(sessionRef.current))) return false;
     const s = loadSettings();
-    const made = newNoteSession(words, new Date(), Math.random, s.fakeChoices, { example: s.exampleRatio, write: s.writeRatio });
+    const made = newNoteSession(words, new Date(), Math.random, s.fakeChoices, { example: s.exampleRatio, write: s.writeRatio, maxStrokes: strokeLimitOf(s.writeMaxStrokes) });
     if (!made) return false;
     setResumable(null);
     setSession(made);

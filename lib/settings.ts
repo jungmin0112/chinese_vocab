@@ -22,6 +22,8 @@ export interface Settings {
   exampleRatio: number;
   /** 간화자를 손으로 써서 답할 비율 % (뜻·병음 → 간화자, 4글자 이하, 20절) */
   writeRatio: number;
+  /** 직접 쓰기로 낼 글자 하나의 최대 획수. WRITE_STROKES.max면 제한 없음 (12/6 정민: 획수 많은 글자는 서술형에 잘 안 나옴) */
+  writeMaxStrokes: number;
 }
 
 export type Theme = "light" | "dark" | "system";
@@ -41,6 +43,12 @@ export function speechRateOf(speed: number): number {
 export const RATIO = { min: 0, max: 100, step: 10 };
 export const DEFAULT_EXAMPLE_RATIO = 40; // 12/6 정민: 너무 자주 나오지 않게 40%
 export const DEFAULT_WRITE_RATIO = 30;
+/** 직접 쓰기 획수 제한. max(21)는 "제한 없음" (표의 글자는 1~23획, 21획 이상은 8자뿐) */
+export const WRITE_STROKES = { min: 5, max: 21, step: 1 };
+/** 설정값을 퀴즈에 넘길 최대 획수로. 제한 없음이면 Infinity */
+export function strokeLimitOf(v: number): number {
+  return v >= WRITE_STROKES.max ? Infinity : v;
+}
 
 function clampNumber(v: unknown, min: number, max: number, fallback: number, step = 0.1): number {
   const n = typeof v === "number" && Number.isFinite(v) ? v : fallback;
@@ -58,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speechSpeed: SPEECH_SPEED.default,
   exampleRatio: DEFAULT_EXAMPLE_RATIO,
   writeRatio: DEFAULT_WRITE_RATIO,
+  writeMaxStrokes: WRITE_STROKES.max,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -104,6 +113,7 @@ export function loadSettings(store = defaultStore()): Settings {
       speechSpeed: clampNumber(s.speechSpeed, SPEECH_SPEED.min, SPEECH_SPEED.max, SPEECH_SPEED.default),
       exampleRatio: clampNumber(s.exampleRatio, RATIO.min, RATIO.max, DEFAULT_EXAMPLE_RATIO, RATIO.step),
       writeRatio: clampNumber(s.writeRatio, RATIO.min, RATIO.max, DEFAULT_WRITE_RATIO, RATIO.step),
+      writeMaxStrokes: clampNumber(s.writeMaxStrokes, WRITE_STROKES.min, WRITE_STROKES.max, WRITE_STROKES.max, WRITE_STROKES.step),
     };
   } catch {
     return DEFAULT_SETTINGS;

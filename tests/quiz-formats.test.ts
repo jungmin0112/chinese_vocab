@@ -107,3 +107,22 @@ describe("쓰기 채점", () => {
     expect(gradeWritten(s, "旗袍", true).current).toEqual({ correct: true, answer: "旗袍" });
   });
 });
+
+describe("획수 제한 (20절)", () => {
+  it("글자 하나라도 최대 획수를 넘으면 쓰기로 내지 않는다", async () => {
+    const { withinStrokes } = await import("@/lib/quiz");
+    const { strokeCount } = await import("@/lib/stroke-counts");
+    expect(strokeCount("大")).toBe(3);
+    expect(strokeCount("旗")).toBe(14);
+    expect(withinStrokes(["旗", "袍"], 13)).toBe(false);
+    expect(withinStrokes(["旗", "袍"], 14)).toBe(true);
+    expect(withinStrokes(["旗", "袍"])).toBe(true);
+    expect(withinStrokes(["𠀀"], 5)).toBe(true); // 획수를 모르는 글자는 막지 않음
+  });
+  it("설정 21(제한 없음)은 Infinity", async () => {
+    const { strokeLimitOf, loadSettings } = await import("@/lib/settings");
+    expect(strokeLimitOf(21)).toBe(Infinity);
+    expect(strokeLimitOf(12)).toBe(12);
+    expect(loadSettings({ getItem: () => JSON.stringify({ writeMaxStrokes: 3 }), setItem() {} }).writeMaxStrokes).toBe(5);
+  });
+});

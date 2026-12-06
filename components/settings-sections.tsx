@@ -1,0 +1,352 @@
+"use client";
+
+/**
+ * 설정 상세 화면들 (설계문서 17절). 설정 첫 화면의 줄을 누르면 /settings/<id>로 넘어가 여기 있는 위젯만 보여 준다.
+ * 12/6 정민: 묶음은 홈 화면 · 퀴즈 · 단어 관리 셋, 상세 설정은 묶음 아래 여러 줄 버튼으로.
+ */
+import { useEffect, useState } from "react";
+import DirectionSlots from "@/components/direction-slots";
+import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
+import { useSettings } from "@/components/use-settings";
+import { directionsOfSlots } from "@/lib/session-store";
+import { RATIO, SPEECH_SPEED, THEMES, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
+import { canVibrate, HAPTIC } from "@/lib/haptics";
+import { speakChinese } from "@/lib/speech";
+import { DIRECTION_LABELS } from "@/lib/quiz";
+
+export type SectionId = "theme" | "home-quiz" | "choices" | "formats" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech";
+
+const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
+const strokeText = (v: number) => (v >= WRITE_STROKES.max ? "제한 없음" : `${v}획 이하`);
+
+/** 첫 화면 줄 아이콘 (색 동그라미 안 흰 그림) */
+const ICONS: Record<SectionId, { color: string; path: React.ReactNode }> = {
+  theme: { color: "#a3d80f", path: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></> },
+  "home-quiz": { color: "#58cc02", path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
+  choices: { color: "#1cb0f6", path: <><rect x="4" y="5" width="16" height="4" rx="1.5" /><rect x="4" y="15" width="16" height="4" rx="1.5" /></> },
+  formats: { color: "#ff9600", path: <path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" /> },
+  "note-sens": { color: "#ff4b4b", path: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" /></> },
+  haptics: { color: "#9b6bf3", path: <><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4 9v6M20 9v6" /></> },
+  "word-table": { color: "#2bc4b4", path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M10 10v9" /></> },
+  "note-table": { color: "#f472b6", path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M13 13l4 4M17 13l-4 4" /></> },
+  speech: { color: "#6b8afd", path: <path d="M4 10v4h4l5 4V6L8 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /> },
+};
+
+export function SectionIcon({ id }: { id: SectionId }) {
+  const { color, path } = ICONS[id];
+  return (
+    <span className="set-icon" style={{ background: color }} aria-hidden="true">
+      <svg viewBox="0 0 24 24">{path}</svg>
+    </span>
+  );
+}
+
+export const GROUPS: { title: string; ids: SectionId[] }[] = [
+  { title: "홈 화면", ids: ["theme", "home-quiz"] },
+  { title: "퀴즈", ids: ["choices", "formats", "note-sens", "haptics"] },
+  { title: "단어 관리", ids: ["word-table", "note-table", "speech"] },
+];
+
+const dirList = (ds: readonly string[], all: number) =>
+  ds.length === all ? "6방향 모두" : ds.length === 0 ? "고른 방향 없음" : `${ds.length}방향`;
+
+export const SECTIONS: Record<SectionId, { title: string; summary: (s: Settings, tableDirs: string[]) => string; Body: () => React.ReactNode }> = {
+  theme: { title: "화면 모드", summary: (s) => THEME_NAME[s.theme], Body: ThemeBody },
+  "home-quiz": {
+    title: "홈 퀴즈 방향",
+    summary: (s) => {
+      const ds = directionsOfSlots(s.homeSlots);
+      return ds.length === 1 ? DIRECTION_LABELS[ds[0]] : `${ds.length}방향 섞기`;
+    },
+    Body: HomeQuizBody,
+  },
+  choices: { title: "보기", summary: (s) => `가짜 보기 ${s.fakeChoices ? "켬" : "끔"}`, Body: ChoicesBody },
+  formats: {
+    title: "출제 관리",
+    summary: (s) => `예문 빈칸 ${s.exampleRatio}% · 직접 쓰기 ${s.writeRatio}% · ${strokeText(s.writeMaxStrokes)}`,
+    Body: FormatsBody,
+  },
+  "note-sens": {
+    title: "오답노트 민감도",
+    summary: (s) => {
+      const on = [s.noteSensitivity.again && "Again", s.noteSensitivity.hard && "Hard"].filter(Boolean);
+      return on.length ? `${on.join("·")}도 오답으로` : "틀린 답·넘기기만";
+    },
+    Body: NoteSensBody,
+  },
+  haptics: { title: "진동 피드백", summary: (s) => (s.haptics ? "켬" : "끔"), Body: HapticsBody },
+  "word-table": { title: "단어 표", summary: (_s, t) => dirList(t, 6), Body: WordTableBody },
+  "note-table": { title: "오답노트 표", summary: (s) => dirList(s.noteDirections, 6), Body: NoteTableBody },
+  speech: { title: "발음 읽기 속도", summary: (s) => `${s.speechSpeed.toFixed(1)}배`, Body: SpeechBody },
+};
+
+export function isSectionId(v: string): v is SectionId {
+  return v in SECTIONS;
+}
+
+/* ---------- 상세 화면 내용 ---------- */
+
+function ThemePreview({ theme }: { theme: Theme }) {
+  const screen = (mode: "light" | "dark") => (
+    <div className={`tp-screen tp-${mode}`}>
+      <i className="tp-title" />
+      <i className="tp-card" />
+      <i className="tp-line" />
+      <i className="tp-line short" />
+      <i className="tp-button" />
+    </div>
+  );
+  if (theme !== "system") return <div className="tp">{screen(theme)}</div>;
+  return (
+    <div className="tp tp-split">
+      {screen("light")}
+      {screen("dark")}
+    </div>
+  );
+}
+
+function Switch({ label, desc, on, onChange }: { label: string; desc?: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="setting-row">
+      <span className="setting-text">
+        <span>{label}</span>
+        {desc && <span className="muted small">{desc}</span>}
+      </span>
+      <button role="switch" aria-checked={on} className={`switch ${on ? "on" : ""}`} onClick={() => onChange(!on)}>
+        <i />
+      </button>
+    </div>
+  );
+}
+
+/** 설정 슬라이더: 이름, 현재 값, 양 끝 글자 */
+function Slider({
+  label,
+  min,
+  max,
+  step,
+  value,
+  format,
+  ends,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  format: (v: number) => string;
+  ends: [string, string];
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="slider">
+      <div className="slider-head">
+        <span>{label}</span>
+        <b>{format(value)}</b>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number((Math.round(Number(e.target.value) / step) * step).toFixed(3)))}
+        aria-label={label}
+      />
+      <div className="slider-ends muted small">
+        <span>{ends[0]}</span>
+        <span>{ends[1]}</span>
+      </div>
+    </div>
+  );
+}
+
+function ThemeBody() {
+  const [settings, update] = useSettings();
+  return (
+    <section className="settings-group">
+      <p className="settings-desc">앱의 밝기를 정합니다. 기기 설정 따르기는 폰의 다크 모드를 그대로 따릅니다.</p>
+      <div className="theme-picker" role="radiogroup" aria-label="화면 모드">
+        {THEMES.map((t) => (
+          <button
+            key={t}
+            role="radio"
+            aria-checked={settings.theme === t}
+            className={`theme-tile ${settings.theme === t ? "on" : ""}`}
+            onClick={() => update({ theme: t })}
+          >
+            <ThemePreview theme={t} />
+            <span>{THEME_NAME[t]}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function HomeQuizBody() {
+  const [settings, update] = useSettings();
+  return (
+    <section className="settings-group">
+      <p className="settings-desc">홈 [기본 퀴즈]·[신규 단어 퀴즈]의 방향입니다. 빈칸은 랜덤이고, 퀴즈 탭의 방향과는 따로 저장합니다.</p>
+      <DirectionSlots
+        slots={settings.homeSlots}
+        count={directionsOfSlots(settings.homeSlots).length}
+        onChange={(homeSlots) => update({ homeSlots })}
+      />
+    </section>
+  );
+}
+
+function ChoicesBody() {
+  const [settings, update] = useSettings();
+  return (
+    <section className="settings-group">
+      <div className="setting-list">
+        <Switch
+          label="가짜 보기"
+          desc="병음이 정답이면 성조만 바꾼 병음을, 간화자가 정답이면 글자 하나를 모양이 비슷한 한자로 바꾼 보기를 섞습니다. 익숙한 단어일수록 많아집니다."
+          on={settings.fakeChoices}
+          onChange={(fakeChoices) => update({ fakeChoices })}
+        />
+      </div>
+      <p className="settings-desc">신규 단어는 0개, 학습 중 1개, 복습 단계 2개, 안정도 21일 이상이면 3개(보기 4개 중)입니다.</p>
+    </section>
+  );
+}
+
+function FormatsBody() {
+  const [settings, update] = useSettings();
+  return (
+    <section className="settings-group">
+      <p className="settings-desc">뜻·병음을 보고 간화자를 답하는 문제를 어떤 모습으로 낼지 정합니다. 두 비율은 따로 정해서 겹칠 수 있습니다.</p>
+      <Slider
+        label="예문 빈칸"
+        min={RATIO.min}
+        max={RATIO.max}
+        step={RATIO.step}
+        value={settings.exampleRatio}
+        format={(v) => `${v}%`}
+        ends={["안 냄", "항상"]}
+        onChange={(exampleRatio) => update({ exampleRatio })}
+      />
+      <p className="settings-desc">초기 단계(신규·학습 중) 카드를 예문에서 그 단어를 빈칸으로 바꿔 냅니다. 뜻 → 간화자는 한국어 해석, 병음 → 간화자는 예문 병음을 함께 보여 줍니다.</p>
+      <Slider
+        label="간화자 직접 쓰기"
+        min={RATIO.min}
+        max={RATIO.max}
+        step={RATIO.step}
+        value={settings.writeRatio}
+        format={(v) => `${v}%`}
+        ends={["안 냄", "항상"]}
+        onChange={(writeRatio) => update({ writeRatio })}
+      />
+      <p className="settings-desc">보기 대신 칸에 손으로 써서 답합니다. 4글자 이하 단어만이고, 인식 결과 상위 3개 안에 정답 글자가 있으면 맞힌 것으로 봅니다.</p>
+      <Slider
+        label="직접 쓰기 획수 제한"
+        min={WRITE_STROKES.min}
+        max={WRITE_STROKES.max}
+        step={WRITE_STROKES.step}
+        value={settings.writeMaxStrokes}
+        format={strokeText}
+        ends={[`${WRITE_STROKES.min}획`, "제한 없음"]}
+        onChange={(writeMaxStrokes) => update({ writeMaxStrokes })}
+      />
+      <p className="settings-desc">단어 안에 이 획수보다 많은 글자가 하나라도 있으면 직접 쓰기로 내지 않고 보기로 냅니다.</p>
+    </section>
+  );
+}
+
+function NoteSensBody() {
+  const [settings, update] = useSettings();
+  const sens = settings.noteSensitivity;
+  return (
+    <section className="settings-group">
+      <p className="settings-desc">틀린 답과 넘긴 문제는 언제나 오답노트에 들어갑니다. 맞힌 뒤 고른 평가 중 어느 것을 오답으로 볼지 정합니다.</p>
+      <div className="setting-list">
+        <Switch
+          label="Again을 고르면 오답으로"
+          desc="맞혔지만 Again을 고른 문제"
+          on={sens.again}
+          onChange={(again) => update({ noteSensitivity: { ...sens, again } })}
+        />
+        <Switch
+          label="Hard를 고르면 오답으로"
+          desc="맞혔지만 Hard를 고른 문제"
+          on={sens.hard}
+          onChange={(hard) => update({ noteSensitivity: { ...sens, hard } })}
+        />
+      </div>
+      <p className="settings-desc">같은 방향에서 2번 연속 맞히면 오답노트에서 빠집니다.</p>
+    </section>
+  );
+}
+
+function HapticsBody() {
+  const [settings, update] = useSettings();
+  const [vibeOk, setVibeOk] = useState(true);
+  useEffect(() => setVibeOk(canVibrate()), []);
+  return (
+    <section className="settings-group">
+      <div className="setting-list">
+        <Switch label="진동" desc="정답은 한 번, 오답·넘기기는 두 번" on={settings.haptics} onChange={(haptics) => update({ haptics })} />
+      </div>
+      <div className="btn-row haptic-test">
+        <button disabled={!vibeOk} onClick={() => navigator.vibrate(HAPTIC.correct)}>
+          정답 진동 시험
+        </button>
+        <button disabled={!vibeOk} onClick={() => navigator.vibrate([...HAPTIC.wrong])}>
+          오답 진동 시험
+        </button>
+      </div>
+      <p className="settings-desc haptic-note">
+        {vibeOk
+          ? "시험 버튼을 눌러도 진동이 없으면 폰의 소리 및 진동 설정에서 진동이 켜져 있는지, 무음 모드인지 확인해 주십시오."
+          : "이 브라우저는 진동을 지원하지 않습니다."}
+      </p>
+    </section>
+  );
+}
+
+function WordTableBody() {
+  const [tableDirections, setTableDirections] = useTableDirections();
+  return (
+    <section className="settings-group">
+      <p className="settings-desc">단어 탭과 홈 &quot;오늘의 단어&quot; 표에 보일 방향 칸입니다. 여러 개 고를 수 있습니다.</p>
+      <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
+    </section>
+  );
+}
+
+function NoteTableBody() {
+  const [settings, update] = useSettings();
+  return (
+    <section className="settings-group">
+      <p className="settings-desc">오답노트 표에 보일 방향 칸입니다. 단어 표와 따로 고릅니다.</p>
+      <DirectionToggles directions={settings.noteDirections} onChange={(noteDirections) => update({ noteDirections })} />
+    </section>
+  );
+}
+
+function SpeechBody() {
+  const [settings, update] = useSettings();
+  return (
+    <section className="settings-group">
+      <p className="settings-desc">단어 카드의 🔊 버튼으로 읽어 줄 때의 속도입니다. 1.0배가 기본입니다.</p>
+      <Slider
+        label="발음 읽기 속도"
+        min={SPEECH_SPEED.min}
+        max={SPEECH_SPEED.max}
+        step={SPEECH_SPEED.step}
+        value={settings.speechSpeed}
+        format={(v) => `${v.toFixed(1)}배`}
+        ends={["0.5배", "2배"]}
+        onChange={(speechSpeed) => update({ speechSpeed })}
+      />
+      <button className="rate-test" onClick={() => speakChinese("我喜欢学汉语。")}>
+        들어 보기
+      </button>
+    </section>
+  );
+}

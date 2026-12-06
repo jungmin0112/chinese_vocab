@@ -2,6 +2,7 @@
  * 퀴즈: 단원 필터, 문제·보기 만들기, 채점, 한 판의 진행 (설계문서 5절, 13절). 순수 함수.
  * 영어 단어장 quiz.py를 카드(단어, 방향) 단위와 6방향 문제로 옮긴 것. 문제는 모두 객관식이다.
  */
+import { strokeCount } from "./stroke-counts";
 import { hanziVariants } from "./hanzi-fakes";
 import { examplesOf } from "./word-examples";
 import { syllableCount, toneVariants } from "./pinyin";
@@ -187,12 +188,19 @@ export function makeChoices(
 export interface QuestionFormats {
   example: number;
   write: number;
+  /** 직접 쓰기로 낼 글자 하나의 최대 획수 (없으면 제한 없음). 획수를 모르는 글자는 막지 않는다 */
+  maxStrokes?: number;
 }
 export const NO_FORMATS: QuestionFormats = { example: 0, write: 0 };
 /** 손으로 써서 답할 수 있는 최대 글자 수 (퀴즈 칸을 가로로 4개까지) */
 export const WRITE_MAX_CHARS = 4;
 
 /** 쓰기 칸을 만들 글자 (한자만. 太~了 → 太, 了) */
+/** 모든 글자가 최대 획수 이하인지 (12/6 정민: 글자 하나 기준) */
+export function withinStrokes(chars: string[], max = Infinity): boolean {
+  return chars.every((ch) => (strokeCount(ch) ?? 0) <= max);
+}
+
 export function writeChars(hanzi: string): string[] {
   return [...hanzi].filter((c) => /\p{Script=Han}/u.test(c));
 }
@@ -252,7 +260,12 @@ export function makeQuestions(
     const rec = word.cards[ref.direction];
     const example = toHanzi && isEarly(rec) && rng() * 100 < formats.example ? pickExample(word, ref.direction, rng) : undefined;
     const chars = writeChars(word.hanzi);
-    const write = toHanzi && chars.length > 0 && chars.length <= WRITE_MAX_CHARS && rng() * 100 < formats.write;
+    const write =
+      toHanzi &&
+      chars.length > 0 &&
+      chars.length <= WRITE_MAX_CHARS &&
+      withinStrokes(chars, formats.maxStrokes) &&
+      rng() * 100 < formats.write;
     const made = makeChoices(word, ref.direction, allWords, rng, useFakes ? fakeCount(rec) : 0);
     // 쓰기 문제는 보기가 필요 없다 (다른 단어가 없어도 낼 수 있다)
     if (!made && !write) continue;
