@@ -2,15 +2,22 @@
 
 /**
  * 설정 (설계문서 17절). 주제별 묶음, 켜고 끄는 것은 스위치. 이 기기에 저장한다.
- * 묶음: 화면(모드·진동) → 홈 퀴즈 방향 → 단어 표 방향 → 오답노트 표 방향 → 오답노트 민감도. 다크 모드·진동은 3단계.
+ * 위쪽 탭(옆으로 넘겨서도 바뀜, 12/6 정민): 디스플레이(화면 모드·햅틱) · 퀴즈(홈 퀴즈·오답노트) · 단어(단어 표).
  */
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import DirectionSlots from "@/components/direction-slots";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
 import { THEMES, type Theme } from "@/lib/settings";
+
+type TabId = "display" | "quiz" | "words";
+const TABS: { id: TabId; label: string }[] = [
+  { id: "display", label: "디스플레이" },
+  { id: "quiz", label: "퀴즈" },
+  { id: "words", label: "단어" },
+];
 
 const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
 
@@ -53,11 +60,132 @@ export default function SettingsPage() {
   const [settings, update] = useSettings();
   const [tableDirections, setTableDirections] = useTableDirections();
   const sens = settings.noteSensitivity;
-  // 바로가기로 왔으면 그 묶음으로 스크롤
+  const [tab, setTab] = useState<TabId>("display");
+  const pagerRef = useRef<HTMLDivElement>(null);
+  function goTo(id: TabId) {
+    setTab(id);
+    const el = pagerRef.current;
+    const i = TABS.findIndex((t) => t.id === id);
+    el?.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+    history.replaceState(null, "", `#${id}`);
+  }
+  function onScroll() {
+    const el = pagerRef.current;
+    if (!el) return;
+    const id = TABS[Math.round(el.scrollLeft / el.clientWidth)]?.id;
+    if (id && id !== tab) {
+      setTab(id);
+      history.replaceState(null, "", `#${id}`);
+    }
+  }
+  // 칸 높이를 지금 탭에 맞춘다 (짧은 탭에서 아래가 길게 비지 않게)
   useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+    const el = pagerRef.current;
+    const pane = el?.children[TABS.findIndex((t) => t.id === tab)] as HTMLElement | undefined;
+    if (!el || !pane) return;
+    const fit = () => (el.style.height = `${pane.offsetHeight}px`);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(pane);
+    return () => ro.disconnect();
+  }, [tab]);
+  // 주소의 #display·#quiz·#words로 열면 그 탭부터
+  useEffect(() => {
+    const id = window.location.hash.slice(1) as TabId;
+    const i = TABS.findIndex((t) => t.id === id);
+    if (i > 0 && pagerRef.current) {
+      setTab(id);
+      pagerRef.current.scrollLeft = i * pagerRef.current.clientWidth;
+    }
   }, []);
+  const panes: { id: TabId; content: React.ReactNode }[] = [
+    {
+      id: "display",
+      content: (
+        <>
+          <section className="settings-group">
+            <h2>화면 모드</h2>
+            <div className="theme-picker" role="radiogroup" aria-label="화면 모드">
+              {THEMES.map((t) => (
+                <button
+                  key={t}
+                  role="radio"
+                  aria-checked={settings.theme === t}
+                  className={`theme-tile ${settings.theme === t ? "on" : ""}`}
+                  onClick={() => update({ theme: t })}
+                >
+                  <ThemePreview theme={t} />
+                  <span>{THEME_NAME[t]}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="settings-group">
+            <h2>햅틱 피드백</h2>
+            <div className="setting-list">
+              <Switch
+                label="진동"
+                desc="정답은 짧게 한 번, 오답·넘기기는 두 번"
+                on={settings.haptics}
+                onChange={(haptics) => update({ haptics })}
+              />
+            </div>
+          </section>
+        </>
+      ),
+    },
+    {
+      id: "quiz",
+      content: (
+        <>
+          <section className="settings-group">
+            <h2>홈 퀴즈</h2>
+            <p className="settings-desc">홈 [기본 퀴즈]·[신규 단어 퀴즈]의 방향입니다. 빈칸은 랜덤이고, 퀴즈 탭의 방향과는 따로 저장합니다.</p>
+            <DirectionSlots
+              slots={settings.homeSlots}
+              count={directionsOfSlots(settings.homeSlots).length}
+              onChange={(homeSlots) => update({ homeSlots })}
+            />
+          </section>
+          <section className="settings-group">
+            <h2>오답노트 민감도</h2>
+            <p className="settings-desc">틀린 답과 넘긴 문제는 언제나 오답노트에 들어갑니다. 맞힌 뒤 고른 평가 중 어느 것을 오답으로 볼지 정합니다.</p>
+            <div className="setting-list">
+              <Switch
+                label="Again을 고르면 오답으로"
+                desc="맞혔지만 Again을 고른 문제"
+                on={sens.again}
+                onChange={(again) => update({ noteSensitivity: { ...sens, again } })}
+              />
+              <Switch
+                label="Hard를 고르면 오답으로"
+                desc="맞혔지만 Hard를 고른 문제"
+                on={sens.hard}
+                onChange={(hard) => update({ noteSensitivity: { ...sens, hard } })}
+              />
+            </div>
+            <p className="settings-desc">같은 방향에서 2번 연속 맞히면 오답노트에서 빠집니다.</p>
+          </section>
+          <section className="settings-group">
+            <h2>오답노트 표</h2>
+            <p className="settings-desc">오답노트 표에 보일 방향 칸입니다. 단어 표와 따로 고릅니다.</p>
+            <DirectionToggles directions={settings.noteDirections} onChange={(noteDirections) => update({ noteDirections })} />
+          </section>
+        </>
+      ),
+    },
+    {
+      id: "words",
+      content: (
+        <section className="settings-group">
+          <h2>단어 표</h2>
+          <p className="settings-desc">단어 탭과 홈 "오늘의 단어" 표에 보일 방향 칸입니다. 여러 개 고를 수 있습니다.</p>
+          <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
+        </section>
+      ),
+    },
+  ];
+
   return (
     <>
       <div className="settings-head">
@@ -66,74 +194,27 @@ export default function SettingsPage() {
         </button>
       </div>
       <h1>설정</h1>
-
-      <section className="settings-group" id="screen">
-        <h2>화면</h2>
-        <div className="theme-picker" role="radiogroup" aria-label="화면 모드">
-          {THEMES.map((t) => (
-            <button
-              key={t}
-              role="radio"
-              aria-checked={settings.theme === t}
-              className={`theme-tile ${settings.theme === t ? "on" : ""}`}
-              onClick={() => update({ theme: t })}
-            >
-              <ThemePreview theme={t} />
-              <span>{THEME_NAME[t]}</span>
-            </button>
-          ))}
-        </div>
-        <div className="setting-list">
-          <Switch
-            label="진동"
-            desc="정답은 짧게 한 번, 오답·넘기기는 두 번"
-            on={settings.haptics}
-            onChange={(haptics) => update({ haptics })}
-          />
-        </div>
-      </section>
-
-      <section className="settings-group" id="home">
-        <h2>홈 퀴즈</h2>
-        <p className="muted small">홈 [기본 퀴즈]·[신규 단어 퀴즈]의 방향입니다. 빈칸은 랜덤입니다. 퀴즈 탭의 방향과는 따로 저장합니다.</p>
-        <DirectionSlots
-          slots={settings.homeSlots}
-          count={directionsOfSlots(settings.homeSlots).length}
-          onChange={(homeSlots) => update({ homeSlots })}
-        />
-      </section>
-
-      <section className="settings-group" id="table">
-        <h2>단어 표</h2>
-        <p className="muted small">단어 탭과 홈 "오늘의 단어" 표에 보일 방향 칸입니다. 여러 개 고를 수 있습니다.</p>
-        <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
-      </section>
-
-      <section className="settings-group" id="note-table">
-        <h2>오답노트 표</h2>
-        <p className="muted small">오답노트 표에 보일 방향 칸입니다. 단어 표와 따로 고릅니다.</p>
-        <DirectionToggles directions={settings.noteDirections} onChange={(noteDirections) => update({ noteDirections })} />
-      </section>
-
-      <section className="settings-group" id="note">
-        <h2>오답노트 민감도</h2>
-        <p className="muted small">틀린 답과 넘긴 문제는 언제나 오답노트에 들어갑니다. 맞힌 뒤 고른 평가 중 어느 것을 오답으로 볼지 정합니다.</p>
-        <div className="setting-list">
-          <Switch
-            label="Again을 고르면 오답으로"
-            desc="맞혔지만 Again을 고른 문제"
-            on={sens.again}
-            onChange={(again) => update({ noteSensitivity: { ...sens, again } })}
-          />
-          <Switch
-            label="Hard를 고르면 오답으로"
-            desc="맞혔지만 Hard를 고른 문제"
-            on={sens.hard}
-            onChange={(hard) => update({ noteSensitivity: { ...sens, hard } })}
-          />
-        </div>
-        <p className="muted small">같은 방향에서 2번 연속 맞히면 오답노트에서 빠집니다.</p>
-      </section>
+      <div className="settings-tabs" role="tablist">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`settings-tab ${tab === t.id ? "on" : ""}`}
+            onClick={() => goTo(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {/* 옆으로 넘겨서도 탭을 바꾼다 (scroll-snap) */}
+      <div className="settings-pager" ref={pagerRef} onScroll={onScroll}>
+        {panes.map((p) => (
+          <div key={p.id} className="settings-pane" role="tabpanel" aria-hidden={tab !== p.id}>
+            {p.content}
+          </div>
+        ))}
+      </div>
     </>
   );
 }

@@ -20,12 +20,24 @@ button.cool-box.note-cell.leaving { animation: note-leave 0.22s ease-in forwards
 @media (prefers-reduced-motion: reduce) { button.cool-box.note-cell { animation: none; } }
 
 .settings-head { margin-bottom: 4px; }
-.settings-group { margin: 8px 0 20px; }
-.settings-group h2 { font-family: var(--round); font-weight: 400; font-size: 20px; margin: 0 0 6px; }
-.setting-list { border: 2px solid var(--line); border-radius: 18px; margin: 10px 0; overflow: hidden; }
-.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+/* 설정 탭: 위 탭 줄 + 옆으로 넘기는 칸 (12/6 정민: 간격 넉넉하게) */
+.settings-tabs { display: flex; gap: 8px; margin: 4px 0 20px; }
+button.settings-tab { flex: 1; min-height: 0; padding: 10px 4px; font-size: 15px; }
+button.settings-tab.on { border-color: var(--accent); color: var(--accent); }
+.settings-pager {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 0 -12px; align-items: flex-start; overscroll-behavior-x: contain; overflow-y: hidden;
+}
+.settings-pager::-webkit-scrollbar { display: none; }
+.settings-pane { flex: 0 0 100%; scroll-snap-align: start; padding: 0 12px; box-sizing: border-box; min-width: 0; }
+.settings-group { margin: 0 0 36px; }
+.settings-group h2 { font-family: var(--round); font-weight: 400; font-size: 20px; margin: 0 0 12px; }
+.settings-desc { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 14px; }
+.setting-list + .settings-desc { margin: 12px 0 0; }
+.setting-list { border: 2px solid var(--line); border-radius: 18px; margin: 0; overflow: hidden; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 16px; }
 .setting-row + .setting-row { border-top: 2px solid var(--line); }
-.setting-text { display: flex; flex-direction: column; gap: 2px; }
+.setting-text { display: flex; flex-direction: column; gap: 4px; }
 button.switch {
   flex: none; width: 52px; height: 30px; min-height: 0; padding: 0; border-radius: 15px; border: none; box-shadow: none;
   background: var(--line); position: relative; transition: background 0.15s;
@@ -42,7 +54,7 @@ button.switch.on i { left: 25px; }
 .settings-group { scroll-margin-top: 12px; }
 
 /* 화면 모드 고르기: 네모 칸 안에 작은 예시 화면 (예시 색은 고정, 칸 테두리만 테마를 따른다) */
-.theme-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+.theme-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; }
 button.theme-tile {
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 10px;
   min-height: 0; font-size: 13px; line-height: 1.2; word-break: keep-all;
