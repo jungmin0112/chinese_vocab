@@ -419,3 +419,7 @@ p.muted.small { margin: 0 0 8px; }
 [data-theme="dark"] .cool.hard { background: var(--hard-bg); color: var(--hard-fg); }
 [data-theme="dark"] .cool.good { background: var(--good-bg); color: var(--good-fg); }
 [data-theme="dark"] .cool.easy { background: var(--easy-bg); color: var(--easy-fg); }
+/* 설정(12/6 PR #24): 묶음 카드는 살짝 밝은 칸 색, 줄은 옅게 (갤럭시 설정 화면처럼) */
+[data-theme="dark"] .setting-list { background: var(--surface); border-color: var(--line-soft); }
+[data-theme="dark"] .setting-row + .setting-row { border-top-color: var(--line-soft); }
+[data-theme="dark"] button.switch:not(.on) { background: var(--line); }
