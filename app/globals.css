@@ -378,7 +378,8 @@ p.muted.small { margin: 0 0 8px; }
   --good-bg: #1f3518;  --good-fg: #93e046;
   --easy-bg: #14303f;  --easy-fg: #6fd0ff;
 }
-[data-theme="dark"] button, [data-theme="dark"] a.button { background: var(--bg); color: var(--fg); }
+[data-theme="dark"] :where(button, a.button) { background: var(--bg); color: var(--fg); }
+/* :where()로 우선순위를 낮춰 .danger(빨강)·.skip(흐림) 같은 기존 버튼 색이 이기게 한다 */
 [data-theme="dark"] button.on { background: var(--easy-bg); color: var(--easy-fg); }
 [data-theme="dark"] .link { color: var(--easy-fg); }
 [data-theme="dark"] input, [data-theme="dark"] textarea, [data-theme="dark"] select { background: var(--surface); color: var(--fg); border-color: var(--line); }
