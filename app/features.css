@@ -130,3 +130,10 @@ button.stroke-box, .stroke-box {
 .wc-ex-py { color: var(--accent); margin-top: 6px; font-size: 15px; }
 .wc-ex-ko { margin-top: 4px; font-size: 15px; }
 .example-fields { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+/* 발음 읽기 속도 (설정 단어 탭) */
+.rate-row { display: flex; align-items: center; gap: 14px; }
+.rate-row input[type="range"] { flex: 1; padding: 0; border: 0; min-height: 36px; accent-color: var(--accent); background: none; }
+.rate-value { min-width: 52px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rate-ends { display: flex; justify-content: space-between; margin: 2px 66px 0 0; }
+button.rate-test { margin-top: 16px; }
