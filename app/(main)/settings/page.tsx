@@ -51,6 +51,18 @@ export default function SettingsPage() {
           </div>
         </section>
       ))}
+
+      <section className="set-group set-group-last">
+        <div className="set-list">
+          <Link href="/settings/about" className="set-row">
+            <SectionIcon id="about" />
+            <span className="set-text">
+              <span>{SECTIONS.about.title}</span>
+              <span className="set-sub">{SECTIONS.about.summary(settings, tableDirections)}</span>
+            </span>
+          </Link>
+        </div>
+      </section>
     </>
   );
 }

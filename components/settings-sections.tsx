@@ -13,8 +13,9 @@ import { RATIO, SPEECH_SPEED, THEMES, WRITE_STROKES, type Settings, type Theme }
 import { canVibrate, HAPTIC } from "@/lib/haptics";
 import { speakChinese } from "@/lib/speech";
 import { DIRECTION_LABELS } from "@/lib/quiz";
+import { APP_VERSION, CREDITS, REPO_URL } from "@/lib/app-info";
 
-export type SectionId = "theme" | "home-quiz" | "choices" | "formats" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech";
+export type SectionId = "theme" | "home-quiz" | "choices" | "formats" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
 
 const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
 const strokeText = (v: number) => (v >= WRITE_STROKES.max ? "제한 없음" : `${v}획 이하`);
@@ -29,6 +30,7 @@ const ICONS: Record<SectionId, { color: string; path: React.ReactNode }> = {
   haptics: { color: "#9b6bf3", path: <><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4 9v6M20 9v6" /></> },
   "word-table": { color: "#2bc4b4", path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M10 10v9" /></> },
   "note-table": { color: "#f472b6", path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M13 13l4 4M17 13l-4 4" /></> },
+  about: { color: "#8e8e93", path: <><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></> },
   speech: { color: "#6b8afd", path: <path d="M4 10v4h4l5 4V6L8 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /> },
 };
 
@@ -78,6 +80,7 @@ export const SECTIONS: Record<SectionId, { title: string; summary: (s: Settings,
   "word-table": { title: "단어 표", summary: (_s, t) => dirList(t, 6), Body: WordTableBody },
   "note-table": { title: "오답노트 표", summary: (s) => dirList(s.noteDirections, 6), Body: NoteTableBody },
   speech: { title: "발음 읽기 속도", summary: (s) => `${s.speechSpeed.toFixed(1)}배`, Body: SpeechBody },
+  about: { title: "앱 정보", summary: () => `버전 ${APP_VERSION} · 오픈소스 라이선스`, Body: AboutBody },
 };
 
 export function isSectionId(v: string): v is SectionId {
@@ -348,5 +351,46 @@ function SpeechBody() {
         들어 보기
       </button>
     </section>
+  );
+}
+
+function AboutBody() {
+  return (
+    <>
+      <section className="settings-group">
+        <div className="setting-list about-list">
+          <div className="setting-row">
+            <span>버전</span>
+            <b>{APP_VERSION}</b>
+          </div>
+          <a className="setting-row" href={REPO_URL} target="_blank" rel="noreferrer">
+            <span className="setting-text">
+              <span>GitHub 프로젝트</span>
+              <span className="muted small">{REPO_URL.replace("https://", "")}</span>
+            </span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+      <section className="settings-group">
+        <h2>오픈소스 라이선스</h2>
+        <p className="settings-desc">이 앱은 아래 외부 구성 요소를 각 라이선스 조건에 따라 사용합니다. 라이선스 이름을 누르면 원문을 볼 수 있습니다.</p>
+        <ul className="credit-list">
+          {CREDITS.map((c) => (
+            <li key={c.name}>
+              <a className="credit-name" href={c.source} target="_blank" rel="noreferrer">
+                {c.name}
+              </a>
+              <span className="credit-use">{c.use}</span>
+              <span className="muted small">{c.copyright}</span>
+              <a className="credit-license small" href={c.licenseUrl} target="_blank" rel="noreferrer">
+                {c.license}
+              </a>
+              {c.note && <span className="muted small">{c.note}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }
