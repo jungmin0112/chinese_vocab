@@ -1,7 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { FAKE_MODE, FAKE_USER } from "@/lib/fake-mode";
 import { AppProvider } from "@/components/app-context";
+import SettingsGear from "@/components/settings-gear";
 import TabBar from "@/components/tab-bar";
+import "../features.css";
 
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   let user = FAKE_USER;
@@ -12,7 +14,10 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   }
   return (
     <AppProvider userId={user.id} email={user.email}>
-      <main className="page with-tabs">{children}</main>
+      <main className="page with-tabs">
+        <SettingsGear />
+        {children}
+      </main>
       <TabBar />
     </AppProvider>
   );

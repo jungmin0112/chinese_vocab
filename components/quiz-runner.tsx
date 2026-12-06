@@ -6,6 +6,7 @@ import { SAVE_FAILED, useApp } from "@/components/app-context";
 import { saveCard } from "@/lib/db";
 import { currentQuestion, DIRECTION_LABELS, gradeCurrent, rateCurrent, type Session } from "@/lib/quiz";
 import { ratingDot } from "@/lib/review";
+import { loadSettings } from "@/lib/settings";
 import { DIRECTION_SIDES, type Rating } from "@/lib/types";
 
 const RATINGS: { value: Rating; label: string }[] = [
@@ -22,6 +23,7 @@ export default function QuizRunner({ session }: { session: Session }) {
   const question = currentQuestion(session);
   const graded = session.current;
   const [promptSide, answerSide] = DIRECTION_SIDES[question.ref.direction];
+  const isNote = session.kind === "note";
   const rec = words.find((w) => w.id === question.ref.wordId)?.cards[question.ref.direction];
 
   function submit(answer: string) {
@@ -32,7 +34,7 @@ export default function QuizRunner({ session }: { session: Session }) {
   async function rate(choice: Rating | "") {
     setSaving(true);
     const now = new Date();
-    const next = rateCurrent(session, words, choice, now);
+    const next = rateCurrent(session, words, choice, now, loadSettings().noteSensitivity);
     if (next.saved) {
       try {
         await saveCard(next.saved.ref.wordId, next.saved.ref.direction, next.saved.rec);
@@ -54,6 +56,7 @@ export default function QuizRunner({ session }: { session: Session }) {
     <div className="quiz">
       <div className="quiz-top">
         <span className="muted small">
+          {isNote && "오답노트 · "}
           {DIRECTION_LABELS[question.ref.direction]} {rec && <span title="이 방향의 마지막 평가">{ratingDot(rec)}</span>}
         </span>
         <span className="muted small">
@@ -97,7 +100,14 @@ export default function QuizRunner({ session }: { session: Session }) {
       )}
 
       {graded &&
-        (graded.correct ? (
+        (graded.correct && isNote ? (
+          // 오답노트 퀴즈는 평가 버튼이 없다 (정답은 Hard로 기록)
+          <div className="after">
+            <button className="primary" disabled={saving} onClick={() => rate("")}>
+              다음
+            </button>
+          </div>
+        ) : graded.correct ? (
           <div className="after">
             <p>얼마나 쉬웠나요?</p>
             <div className="ratings">

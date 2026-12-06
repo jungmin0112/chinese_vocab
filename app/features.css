@@ -1,0 +1,36 @@
+/* 오답노트·설정 (설계문서 17절). 색은 globals.css 변수를 써서 다크 모드에서도 맞게 나온다. */
+.settings-gear {
+  position: absolute; top: 14px; right: 16px; width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center; color: var(--muted); z-index: 5;
+}
+.settings-gear svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.page.with-tabs { position: relative; }
+
+.note-head { align-items: center; justify-content: space-between; }
+.note-head p { margin: 0; }
+.note-quiz { margin-top: 14px; }
+.cool-box.note-empty { background: transparent; border-style: dashed; color: var(--muted); }
+button.cool-box.note-remove {
+  padding: 0; min-height: 0; font-size: 12px; box-shadow: none; transform: none;
+  background: var(--danger); border-color: var(--danger); color: #fff;
+}
+
+.settings-head { margin-bottom: 4px; }
+.settings-group { margin: 8px 0 20px; }
+.settings-group h2 { font-family: var(--round); font-weight: 400; font-size: 20px; margin: 0 0 6px; }
+.setting-list { border: 2px solid var(--line); border-radius: 18px; margin: 10px 0; overflow: hidden; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+.setting-row + .setting-row { border-top: 2px solid var(--line); }
+.setting-text { display: flex; flex-direction: column; gap: 2px; }
+button.switch {
+  flex: none; width: 52px; height: 30px; min-height: 0; padding: 0; border-radius: 15px; border: none; box-shadow: none;
+  background: var(--line); position: relative; transition: background 0.15s;
+}
+button.switch:active:not(:disabled) { transform: none; box-shadow: none; }
+button.switch i {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: left 0.15s;
+}
+button.switch.on { background: var(--ok); }
+button.switch.on i { left: 25px; }
+.note-tip { margin: 10px 0 0; }

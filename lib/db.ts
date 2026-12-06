@@ -4,7 +4,7 @@
  */
 import { cardFromJson, cardToJson, type FsrsCardJson } from "./fsrs";
 import { createClient } from "./supabase/client";
-import { DIRECTIONS, type CardRecord, type Direction, type Rating, type Unit, type Word } from "./types";
+import { DIRECTIONS, EMPTY_NOTE, type CardRecord, type Direction, type Rating, type Unit, type Word } from "./types";
 import { mergeMeanings } from "./words";
 import { createFakeDb } from "./db-fake";
 import { FAKE_MODE } from "./fake-mode";
@@ -48,6 +48,10 @@ export function recFromRow(row: {
   asked_count: number;
   asked_date: string | null;
   last_rating: string | null;
+  in_note?: boolean | null;
+  wrong_count?: number | null;
+  right_streak?: number | null;
+  last_wrong_at?: string | null;
 }): CardRecord {
   const card = row.card ? cardFromJson(row.card) : null;
   return {
@@ -56,6 +60,12 @@ export function recFromRow(row: {
     askedCount: row.asked_count,
     askedDate: row.asked_date,
     lastRating: (row.last_rating as Rating | null) ?? null,
+    note: {
+      inNote: row.in_note ?? false,
+      wrongCount: row.wrong_count ?? 0,
+      rightStreak: row.right_streak ?? 0,
+      lastWrongAt: row.last_wrong_at ?? null,
+    },
   };
 }
 
@@ -67,13 +77,17 @@ export function recToRow(rec: CardRecord) {
     asked_count: rec.askedCount,
     asked_date: rec.askedDate,
     last_rating: rec.lastRating,
+    in_note: rec.note.inNote,
+    wrong_count: rec.note.wrongCount,
+    right_streak: rec.note.rightStreak,
+    last_wrong_at: rec.note.lastWrongAt,
     updated_at: new Date().toISOString(),
   };
 }
 
 export function emptyCards(): Record<Direction, CardRecord> {
   return Object.fromEntries(
-    DIRECTIONS.map((d) => [d, { card: null, due: null, askedCount: 0, askedDate: null, lastRating: null }]),
+    DIRECTIONS.map((d) => [d, { card: null, due: null, askedCount: 0, askedDate: null, lastRating: null, note: { ...EMPTY_NOTE } }]),
   ) as Record<Direction, CardRecord>;
 }
 
@@ -119,10 +133,14 @@ function createSupabaseDb(): Db {
           asked_count: number;
           asked_date: string | null;
           last_rating: string | null;
+          in_note: boolean;
+          wrong_count: number;
+          right_streak: number;
+          last_wrong_at: string | null;
         }>((a, b) =>
           sb
             .from("cards")
-            .select("word_id, direction, card, asked_count, asked_date, last_rating")
+            .select("word_id, direction, card, asked_count, asked_date, last_rating, in_note, wrong_count, right_streak, last_wrong_at")
             .order("word_id")
             .order("direction")
             .range(a, b),

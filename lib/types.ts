@@ -49,12 +49,23 @@ export interface FsrsCard {
   lastReview: Date | null;
 }
 
+/** 오답노트 기록 (설계문서 17절). 방향별 카드마다 따로 둔다. */
+export interface WrongNote {
+  inNote: boolean; // 지금 오답노트에 있는지
+  wrongCount: number; // 오답노트에 들어간 횟수 (누적)
+  rightStreak: number; // 오답노트에 들어간 뒤 연속 정답 수. 2가 되면 빠진다
+  lastWrongAt: string | null; // 마지막으로 틀린 시각 (ISO)
+}
+
+export const EMPTY_NOTE: WrongNote = { inNote: false, wrongCount: 0, rightStreak: 0, lastWrongAt: null };
+
 export interface CardRecord {
   card: FsrsCard | null; // null이면 신규
   due: Date | null;
   askedCount: number;
   askedDate: string | null; // "2026-12-01" (한국 날짜)
   lastRating: Rating | null;
+  note: WrongNote;
 }
 
 export interface Word {
