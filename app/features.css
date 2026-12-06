@@ -46,7 +46,7 @@ a.set-row:active, button.set-row:active { background: var(--line); transform: no
 .set-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; }
 .set-sub { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set-group-last { margin-top: 22px; }
-.set-sub.warn { color: var(--danger, #ff4b4b); }
+.set-sub.warn { color: var(--fg); }
 .about-list a.setting-row { text-decoration: none; color: var(--fg); }
 .credits { color: var(--muted); font-size: 12px; line-height: 1.6; text-align: left; }
 .credits p { margin: 0 0 10px; word-break: keep-all; overflow-wrap: anywhere; }
