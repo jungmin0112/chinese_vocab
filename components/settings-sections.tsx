@@ -21,17 +21,22 @@ const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", 
 const strokeText = (v: number) => (v >= WRITE_STROKES.max ? "제한 없음" : `${v}획 이하`);
 
 /** 첫 화면 줄 아이콘 (색 동그라미 안 흰 그림) */
+/** 아이콘 색은 앱 색 두 가지만: 홈 화면·단어 관리는 초록, 퀴즈는 파랑. */
+const GREEN = "#58cc02";
+const BLUE = "#1cb0f6";
+const GRAY = "#8e8e93";
+
 const ICONS: Record<SectionId, { color: string; path: React.ReactNode }> = {
-  theme: { color: "#a3d80f", path: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></> },
-  "home-quiz": { color: "#58cc02", path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
-  choices: { color: "#1cb0f6", path: <><rect x="4" y="5" width="16" height="4" rx="1.5" /><rect x="4" y="15" width="16" height="4" rx="1.5" /></> },
-  formats: { color: "#ff9600", path: <path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" /> },
-  "note-sens": { color: "#ff4b4b", path: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" /></> },
-  haptics: { color: "#9b6bf3", path: <><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4 9v6M20 9v6" /></> },
-  "word-table": { color: "#2bc4b4", path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M10 10v9" /></> },
-  "note-table": { color: "#f472b6", path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M13 13l4 4M17 13l-4 4" /></> },
-  about: { color: "#8e8e93", path: <><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></> },
-  speech: { color: "#6b8afd", path: <path d="M4 10v4h4l5 4V6L8 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /> },
+  theme: { color: GREEN, path: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></> },
+  "home-quiz": { color: GREEN, path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
+  choices: { color: BLUE, path: <><rect x="4" y="5" width="16" height="4" rx="1.5" /><rect x="4" y="15" width="16" height="4" rx="1.5" /></> },
+  formats: { color: BLUE, path: <path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" /> },
+  "note-sens": { color: BLUE, path: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" /></> },
+  haptics: { color: BLUE, path: <><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4 9v6M20 9v6" /></> },
+  "word-table": { color: GREEN, path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M10 10v9" /></> },
+  "note-table": { color: GREEN, path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M13 13l4 4M17 13l-4 4" /></> },
+  about: { color: GRAY, path: <><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></> },
+  speech: { color: GREEN, path: <path d="M4 10v4h4l5 4V6L8 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /> },
 };
 
 export function SectionIcon({ id }: { id: SectionId }) {

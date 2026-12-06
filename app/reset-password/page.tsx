@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { authErrorText, PASSWORD_RULE } from "@/lib/auth-errors";
 import { FAKE_MODE } from "@/lib/fake-mode";
 
-/** 새 비밀번호 정하기. 재설정 메일 링크로 오거나, 홈의 [비밀번호 바꾸기]로 온다(로그인 상태). */
+/** 새 비밀번호 정하기. 재설정 메일 링크로 오거나, 설정 > 내 계정의 [비밀번호 바꾸기]로 온다(로그인 상태). */
 export default function ResetPasswordPage() {
   const router = useRouter();
   const [password, setPassword] = useState("");
