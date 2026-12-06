@@ -3,7 +3,7 @@
  * 중국어 음성이 없는 기기에서는 소리가 나지 않으므로 화면이 안내를 띄운다.
  */
 
-import { loadSettings } from "./settings";
+import { loadSettings, speechRateOf } from "./settings";
 
 function synth(): SpeechSynthesis | null {
   return typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
@@ -49,7 +49,7 @@ export function speakChinese(text: string): Promise<SpeakResult> {
   const u = new SpeechSynthesisUtterance(text.replace(/[~～]/g, ""));
   if (voice) u.voice = voice;
   u.lang = voice?.lang ?? "zh-CN";
-  u.rate = loadSettings().speechRate;
+  u.rate = speechRateOf(loadSettings().speechSpeed);
   return new Promise((resolve) => {
     let done = false;
     const finish = (r: SpeakResult) => {

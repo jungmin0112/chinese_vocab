@@ -104,15 +104,15 @@ describe("설정 저장", () => {
     const { loadSettings, saveSettings, DEFAULT_SETTINGS } = await import("@/lib/settings");
     const store = mem();
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
-    const custom = { noteSensitivity: { again: false, hard: true }, noteDirections: ["hanzi_pinyin" as const], homeSlots: { from: "pinyin" as const, to: null }, theme: "system" as const, haptics: false, fakeChoices: false, speechRate: 0.5 };
+    const custom = { noteSensitivity: { again: false, hard: true }, noteDirections: ["hanzi_pinyin" as const], homeSlots: { from: "pinyin" as const, to: null }, theme: "system" as const, haptics: false, fakeChoices: false, speechSpeed: 1.5, exampleRatio: 0, writeRatio: 100, writeMaxStrokes: 12 };
     saveSettings(custom, store);
     expect(loadSettings(store)).toEqual(custom);
     store.setItem("settings", JSON.stringify({ theme: "보라", haptics: "네" }));
-    expect(loadSettings(store)).toMatchObject({ theme: "light", haptics: true, speechRate: 0.7 });
-    store.setItem("settings", JSON.stringify({ speechRate: 9 }));
-    expect(loadSettings(store).speechRate).toBe(1.2);
-    store.setItem("settings", JSON.stringify({ speechRate: 0.1 }));
-    expect(loadSettings(store).speechRate).toBe(0.4);
+    expect(loadSettings(store)).toMatchObject({ theme: "light", haptics: true, speechSpeed: 1, exampleRatio: 40, writeRatio: 30 });
+    store.setItem("settings", JSON.stringify({ speechSpeed: 9, exampleRatio: 130, writeRatio: 33 }));
+    expect(loadSettings(store)).toMatchObject({ speechSpeed: 2, exampleRatio: 100, writeRatio: 30 });
+    store.setItem("settings", JSON.stringify({ speechSpeed: 0.1, exampleRatio: -5 }));
+    expect(loadSettings(store)).toMatchObject({ speechSpeed: 0.5, exampleRatio: 0 });
     store.setItem("settings", "{깨짐");
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
   });
@@ -134,5 +134,15 @@ describe("화면 모드", () => {
     expect(resolveTheme("dark", false)).toBe("dark");
     expect(resolveTheme("system", true)).toBe("dark");
     expect(resolveTheme("system", false)).toBe("light");
+  });
+});
+
+describe("읽기 속도 표시 배율", () => {
+  it("0.5배·1배·2배를 실제 속도 0.4·0.7·1.2로", async () => {
+    const { speechRateOf } = await import("@/lib/settings");
+    expect(speechRateOf(0.5)).toBeCloseTo(0.4);
+    expect(speechRateOf(1)).toBeCloseTo(0.7);
+    expect(speechRateOf(2)).toBeCloseTo(1.2);
+    expect(speechRateOf(1.5)).toBeCloseTo(0.95);
   });
 });
