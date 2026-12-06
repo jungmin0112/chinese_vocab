@@ -11,6 +11,7 @@ import DirectionToggles, { useTableDirections } from "@/components/table-view-pi
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
 import { THEMES, type Theme } from "@/lib/settings";
+import { canVibrate, HAPTIC } from "@/lib/haptics";
 
 type TabId = "display" | "quiz" | "words";
 const TABS: { id: TabId; label: string }[] = [
@@ -61,6 +62,8 @@ export default function SettingsPage() {
   const [tableDirections, setTableDirections] = useTableDirections();
   const sens = settings.noteSensitivity;
   const [tab, setTab] = useState<TabId>("display");
+  const [vibeOk, setVibeOk] = useState(true);
+  useEffect(() => setVibeOk(canVibrate()), []);
   const pagerRef = useRef<HTMLDivElement>(null);
   function goTo(id: TabId) {
     setTab(id);
@@ -125,11 +128,24 @@ export default function SettingsPage() {
             <div className="setting-list">
               <Switch
                 label="진동"
-                desc="정답은 짧게 한 번, 오답·넘기기는 두 번"
+                desc="정답은 한 번, 오답·넘기기는 두 번"
                 on={settings.haptics}
                 onChange={(haptics) => update({ haptics })}
               />
             </div>
+            <div className="btn-row haptic-test">
+              <button disabled={!vibeOk} onClick={() => navigator.vibrate(HAPTIC.correct)}>
+                정답 진동 시험
+              </button>
+              <button disabled={!vibeOk} onClick={() => navigator.vibrate([...HAPTIC.wrong])}>
+                오답 진동 시험
+              </button>
+            </div>
+            <p className="settings-desc haptic-note">
+              {vibeOk
+                ? "시험 버튼을 눌러도 진동이 없으면 폰의 소리 및 진동 설정에서 진동이 켜져 있는지, 무음 모드인지 확인해 주세요."
+                : "이 브라우저는 진동을 지원하지 않습니다."}
+            </p>
           </section>
         </>
       ),
