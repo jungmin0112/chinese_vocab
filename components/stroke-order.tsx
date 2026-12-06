@@ -5,6 +5,7 @@
  * 자료는 public/strokes/<유니코드 16진수>.json(HSK 글자), 없으면 jsDelivr의 hanzi-writer-data.
  *
  * 세 가지 보기가 같은 크기의 칸을 쓴다 (12/6 정민: 넘어갈 때마다 크기가 달라 불편).
+ * 12/7 정민: 한 줄에 두 칸 꽉 차게, 앱의 모든 쓰기 칸과 같은 크기(lib/write-box).
  * - 획순: 글자마다 한 획씩 그린다. 칸을 누르면 다시 그린다.
  * - 쓰기 연습: 빈 칸에 자유롭게 쓴다. 부수(부분) 하나를 다 쓰면 닮았을 때 그 부분이 정자로 바뀐다. [채점]을 누르면 글자마다 완성도를 퍼센트로 보여 준다(lib/stroke-score).
  * - 겹쳐 쓰기: 흐린 글자 위에 다음 획이 그려지는 것을 보며 자유롭게 따라 쓴다. 채점은 같다.
@@ -16,11 +17,11 @@ import type HanziWriterType from "hanzi-writer";
 import { vibrate } from "@/lib/haptics";
 import { scoreCharacter, type Pt } from "@/lib/stroke-score";
 import { loadSettings } from "@/lib/settings";
+import { WRITE_GAP, writeBoxSize } from "@/lib/write-box";
 import { loadChar, toData as toDataIn, type CharData } from "@/lib/stroke-data";
 
 const PER_PAGE = 4;
-const GAP = 10;
-const MAX_SIZE = 120;
+const GAP = WRITE_GAP;
 
 /** 꾹 누르기 시간 (ms) */
 const HOLD_SWITCH = 550;
@@ -404,8 +405,8 @@ export default function StrokeStage({
   const pages = Math.max(1, Math.ceil(chars.length / PER_PAGE));
   const first = page * PER_PAGE;
   const shownCount = Math.min(PER_PAGE, chars.length - first);
-  const n = Math.max(1, Math.min(PER_PAGE, chars.length));
-  const size = width === null ? 0 : Math.min(MAX_SIZE, Math.floor((width - GAP * (n - 1)) / n));
+  // 한 줄에 두 칸, 쪽마다 최대 4글자(2줄). 크기는 모든 쓰기 칸과 같다(lib/write-box)
+  const size = width === null ? 0 : writeBoxSize(window.innerWidth, width);
   const onPage = (i: number) => i >= first && i < first + PER_PAGE;
 
   /** 지금 쪽의 획순을 앞 글자부터 차례로 한 번 그린다 */

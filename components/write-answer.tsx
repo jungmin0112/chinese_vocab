@@ -8,12 +8,12 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import WritePad from "@/components/write-pad";
+import { WRITE_GAP, writeBoxSize } from "@/lib/write-box";
 import { bestGuess, matchesTarget, recognize, warmRecognizer, type Stroke } from "@/lib/handwriting";
 import { loadSettings } from "@/lib/settings";
 import { handSimilarity } from "@/lib/stroke-data";
 
-const GAP = 10;
-const MAX_SIZE = 150;
+const GAP = WRITE_GAP;
 
 export default function WriteAnswer({
   chars,
@@ -51,7 +51,7 @@ export default function WriteAnswer({
     return () => ro.disconnect();
   }, []);
 
-  const size = Math.min(MAX_SIZE, Math.floor((width - GAP * (chars.length - 1)) / chars.length));
+  const size = writeBoxSize(typeof window === "undefined" ? 390 : window.innerWidth, width); // 한 줄에 두 칸, 모든 쓰기 칸과 같은 크기
   const ready = strokes.every((s) => s.length > 0);
 
   async function check() {

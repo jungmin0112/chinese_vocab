@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useApp } from "@/components/app-context";
 import StrokeStage, { strokeChars } from "@/components/stroke-order";
 import WritePad from "@/components/write-pad";
+import { WRITE_GAP, writeBoxSize } from "@/lib/write-box";
 import { loadSettings } from "@/lib/settings";
 import { handSimilarity } from "@/lib/stroke-data";
 import { RECOMMENDED_WORDS } from "@/lib/recommended-words";
@@ -54,7 +55,7 @@ function TryHead({ sample, onNext }: { sample: Sample; onNext: () => void }) {
   );
 }
 
-const GAP = 10;
+const GAP = WRITE_GAP;
 
 /** 퀴즈 직접 쓰기와 같은 칸·같은 판정으로 써 본다 */
 export function QuizWriteTry() {
@@ -79,8 +80,7 @@ export function QuizWriteTry() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sample?.hanzi]);
 
-  const n = Math.max(1, chars.length);
-  const size = Math.min(130, Math.floor((width - GAP * (n - 1)) / n));
+  const size = writeBoxSize(typeof window === "undefined" ? 390 : window.innerWidth, width); // 한 줄에 두 칸, 모든 쓰기 칸과 같은 크기
   async function check() {
     const sims = await Promise.all(chars.map((c, i) => handSimilarity(c, strokes[i] ?? [], size)));
     setResult({ sims, pass: loadSettings().quizWritePass });
