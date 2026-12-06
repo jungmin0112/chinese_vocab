@@ -15,8 +15,9 @@ import { useEffect, useRef, useState } from "react";
 import type HanziWriterType from "hanzi-writer";
 import { vibrate } from "@/lib/haptics";
 import { scoreCharacter, type Pt } from "@/lib/stroke-score";
+import { loadSettings } from "@/lib/settings";
+import { loadChar, toData as toDataIn, type CharData } from "@/lib/stroke-data";
 
-const CDN = "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/";
 const PER_PAGE = 4;
 const GAP = 10;
 const MAX_SIZE = 120;
@@ -40,27 +41,6 @@ export type StrokeMode = "order" | "practice" | "trace";
 /** 획순을 그릴 수 있는 글자(한자)만 */
 export function strokeChars(hanzi: string): string[] {
   return [...hanzi].filter((c) => /\p{Script=Han}/u.test(c));
-}
-
-/** strokes: 획 모양(SVG path), medians: 획 가운데 선, parts: 부분이 끝나는 획 번호(scripts/add-stroke-parts.py, CDN 자료엔 없음) */
-type CharData = { strokes: string[]; medians: Pt[][]; parts?: number[] };
-const charCache = new Map<string, Promise<CharData>>();
-function loadChar(char: string) {
-  let p = charCache.get(char);
-  if (!p) {
-    p = fetchChar(char);
-    p.catch(() => charCache.delete(char));
-    charCache.set(char, p);
-  }
-  return p;
-}
-
-async function fetchChar(char: string): Promise<CharData> {
-  const local = await fetch(`/strokes/${char.codePointAt(0)!.toString(16)}.json`);
-  if (local.ok) return local.json();
-  const remote = await fetch(`${CDN}${encodeURIComponent(char)}.json`);
-  if (!remote.ok) throw new Error(`no stroke data: ${char}`);
-  return remote.json();
 }
 
 function cssVar(name: string, fallback: string): string {
@@ -134,8 +114,6 @@ const PAD = 6;
 /** 꾹 눌러 보기를 바꿀 때 찍힌 점은 획으로 치지 않는다 */
 const TAP_MOVE = 12;
 const TAP_HOLD = 400;
-/** 부분 하나를 다 썼을 때 이 점수 이상이면 정자로 바꾼다 (한 손으로 써도 되게 너그럽게) */
-const PART_PASS = 40;
 
 /** 부분 [시작, 끝) 목록. 자료에 없으면 글자 전체가 한 부분. */
 function partRanges(data: CharData): [number, number][] {
@@ -143,12 +121,7 @@ function partRanges(data: CharData): [number, number][] {
   return ends.map((end, k) => [k === 0 ? 0 : ends[k - 1], end]);
 }
 
-/** 화면 좌표 → 자료 좌표(1024 칸). Hanzi Writer의 Positioner와 같은 계산. */
-function toData(size: number, [px, py]: Pt): Pt {
-  const scale = (size - 2 * PAD) / 1024;
-  const yOffset = 124 * scale + PAD;
-  return [(px - PAD) / scale, (size - yOffset - py) / scale];
-}
+const toData = (size: number, p: Pt) => toDataIn(size, PAD, p);
 
 const pathOf = (pts: Pt[]) =>
   pts.length === 1 ? `M${pts[0][0]} ${pts[0][1]}h0.01` : "M" + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L");
@@ -198,7 +171,8 @@ function WriteBox({
     if (!range || neat.some(([a]) => a === range[0])) return;
     const [a, b] = range;
     const mine = strokes.slice(a, b).map((st) => st.map((p) => toData(size, p)));
-    if (scoreCharacter(mine, data.medians.slice(a, b)) >= PART_PASS) setNeat((all) => [...all, range]);
+    // 기준 %는 설정 [퀴즈] > 손글씨 채점 기준 > 쓰기 연습 (기본 40%, 한 손으로 써도 되게 너그럽게)
+    if (scoreCharacter(mine, data.medians.slice(a, b)) >= loadSettings().practicePartPass) setNeat((all) => [...all, range]);
   }, [strokes, data, size, neat]);
   const isNeat = (i: number) => neat.some(([a, b]) => i >= a && i < b);
   const scale = (size - 2 * PAD) / 1024;

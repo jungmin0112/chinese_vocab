@@ -73,3 +73,28 @@ export function scoreCharacter(user: Pt[][], ref: Pt[][]): number {
   }
   return Math.round((100 * sum) / Math.max(us.length, ref.length));
 }
+
+/**
+ * 쓴 글씨 전체를 본 글자의 자리와 크기에 맞춘다(퀴즈 칸은 어디에 얼마나 크게 써도 되게).
+ * 두 묶음의 테두리 상자를 맞추되 가로세로 비율은 지킨다.
+ */
+export function fitTo(user: Pt[][], ref: Pt[][]): Pt[][] {
+  const box = (ss: Pt[][]) => {
+    const pts = ss.flat();
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  if (user.flat().length === 0 || ref.flat().length === 0) return user;
+  const u = box(user);
+  const r = box(ref);
+  const uw = u.x1 - u.x0;
+  const uh = u.y1 - u.y0;
+  const k = Math.min(uw > 1 ? (r.x1 - r.x0) / uw : Infinity, uh > 1 ? (r.y1 - r.y0) / uh : Infinity);
+  const scale = Number.isFinite(k) ? k : 1;
+  const ucx = (u.x0 + u.x1) / 2;
+  const ucy = (u.y0 + u.y1) / 2;
+  const rcx = (r.x0 + r.x1) / 2;
+  const rcy = (r.y0 + r.y1) / 2;
+  return user.map((st) => st.map(([x, y]) => [rcx + (x - ucx) * scale, rcy + (y - ucy) * scale] as Pt));
+}

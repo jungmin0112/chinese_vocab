@@ -246,3 +246,4 @@ button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size:
 .practice-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
 .practice-pages { display: flex; align-items: center; gap: 10px; }
 .practice-bar button.small { min-width: 44px; }
+

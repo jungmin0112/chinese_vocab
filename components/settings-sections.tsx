@@ -9,13 +9,13 @@ import DirectionSlots from "@/components/direction-slots";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
-import { RATIO, SPEECH_SPEED, THEMES, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
+import { RATIO, SPEECH_SPEED, THEMES, WRITE_PASS, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
 import { canVibrate, HAPTIC } from "@/lib/haptics";
 import { speakChinese } from "@/lib/speech";
 import { DIRECTION_LABELS } from "@/lib/quiz";
 import { APP_VERSION, CREDITS, REPO_URL } from "@/lib/app-info";
 
-export type SectionId = "theme" | "home-quiz" | "choices" | "formats" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
+export type SectionId = "theme" | "home-quiz" | "choices" | "formats" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
 
 const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
 const strokeText = (v: number) => (v >= WRITE_STROKES.max ? "제한 없음" : `${v}획 이하`);
@@ -31,6 +31,7 @@ const ICONS: Record<SectionId, { color: string; path: React.ReactNode }> = {
   "home-quiz": { color: GREEN, path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
   choices: { color: BLUE, path: <><rect x="4" y="5" width="16" height="4" rx="1.5" /><rect x="4" y="15" width="16" height="4" rx="1.5" /></> },
   formats: { color: BLUE, path: <path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" /> },
+  "write-sens": { color: BLUE, path: <path d="M4 18c3-6 5-9 7-9s1 6 3 6 3-4 6-6M4 21h16" /> },
   "note-sens": { color: BLUE, path: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" /></> },
   haptics: { color: BLUE, path: <><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4 9v6M20 9v6" /></> },
   "word-table": { color: GREEN, path: <><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 10h16M10 10v9" /></> },
@@ -50,7 +51,7 @@ export function SectionIcon({ id }: { id: SectionId }) {
 
 export const GROUPS: { title: string; ids: SectionId[] }[] = [
   { title: "홈 화면", ids: ["theme", "home-quiz"] },
-  { title: "퀴즈", ids: ["choices", "formats", "note-sens", "haptics"] },
+  { title: "퀴즈", ids: ["choices", "formats", "write-sens", "note-sens", "haptics"] },
   { title: "단어 관리", ids: ["word-table", "note-table", "speech"] },
 ];
 
@@ -81,6 +82,7 @@ export const SECTIONS: Record<SectionId, { title: string; summary: (s: Settings,
     },
     Body: NoteSensBody,
   },
+  "write-sens": { title: "손글씨 채점 기준", summary: (s) => `퀴즈 ${s.quizWritePass}% · 쓰기 연습 ${s.practicePartPass}%`, Body: WriteSensBody },
   haptics: { title: "진동 피드백", summary: (s) => (s.haptics ? "켬" : "끔"), Body: HapticsBody },
   "word-table": { title: "단어 표", summary: (_s, t) => dirList(t, 6), Body: WordTableBody },
   "note-table": { title: "오답노트 표", summary: (s) => dirList(s.noteDirections, 6), Body: NoteTableBody },
@@ -287,6 +289,37 @@ function NoteSensBody() {
         />
       </div>
       <p className="settings-desc">같은 방향에서 2번 연속 맞히면 오답노트에서 빠집니다.</p>
+    </section>
+  );
+}
+
+function WriteSensBody() {
+  const [settings, update] = useSettings();
+  return (
+    <section className="settings-group">
+      <p className="settings-desc">손으로 쓴 글씨가 정답 글자와 얼마나 닮아야 맞힌 것으로 볼지 정합니다. 퀴즈와 쓰기 연습을 따로 정할 수 있습니다.</p>
+      <Slider
+        label="퀴즈 정답 기준"
+        min={WRITE_PASS.min}
+        max={WRITE_PASS.max}
+        step={WRITE_PASS.step}
+        value={settings.quizWritePass}
+        format={(v) => `${v}%`}
+        ends={["너그럽게", "엄격하게"]}
+        onChange={(quizWritePass) => update({ quizWritePass })}
+      />
+      <p className="settings-desc">직접 쓰기 문제에서 모든 글자의 유사도가 이 값 이상이면 정답입니다. 채점 뒤 유사도를 보여 줍니다.</p>
+      <Slider
+        label="쓰기 연습 정자 바꾸기 기준"
+        min={WRITE_PASS.min}
+        max={WRITE_PASS.max}
+        step={WRITE_PASS.step}
+        value={settings.practicePartPass}
+        format={(v) => `${v}%`}
+        ends={["너그럽게", "엄격하게"]}
+        onChange={(practicePartPass) => update({ practicePartPass })}
+      />
+      <p className="settings-desc">단어 카드 쓰기 연습에서 부수 하나가 이 값 이상 닮으면 정자로 바뀝니다.</p>
     </section>
   );
 }

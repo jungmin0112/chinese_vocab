@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { resample, scoreCharacter, strokeSimilarity, type Pt } from "@/lib/stroke-score";
+import { fitTo, resample, scoreCharacter, strokeSimilarity, type Pt } from "@/lib/stroke-score";
 
 const zhong = JSON.parse(readFileSync("public/strokes/4e2d.json", "utf8")).medians as Pt[][];
 
@@ -41,5 +41,24 @@ describe("부수(부분) 나누기 자료", () => {
   it("旗는 方 | 𠂉 | 其, 袍는 衤 | 包", () => {
     expect(parts("65d7")).toEqual([4, 6, 14]);
     expect(parts("888d")).toEqual([5, 10]);
+  });
+});
+
+describe("퀴즈 칸에 맞추기", () => {
+  it("작게 구석에 써도 정답 글자 자리·크기에 맞추면 그대로 100%", () => {
+    const small = zhong.map((s) => s.map(([x, y]) => [x * 0.4 + 30, y * 0.4 - 50] as Pt));
+    expect(scoreCharacter(small, zhong)).toBeLessThan(50);
+    expect(scoreCharacter(fitTo(small, zhong), zhong)).toBe(100);
+  });
+});
+
+describe("손글씨 기준 설정", () => {
+  it("범위 밖 값은 잘라 내고 기본은 퀴즈 60%, 쓰기 연습 40%", async () => {
+    const { loadSettings } = await import("@/lib/settings");
+    const m = new Map<string, string>([["settings", JSON.stringify({ quizWritePass: 150, practicePartPass: 3 })]]);
+    const store = { getItem: (k: string) => m.get(k) ?? null, setItem: () => {} };
+    expect(loadSettings(store)).toMatchObject({ quizWritePass: 90, practicePartPass: 20 });
+    m.clear();
+    expect(loadSettings(store)).toMatchObject({ quizWritePass: 60, practicePartPass: 40 });
   });
 });
