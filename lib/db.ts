@@ -252,7 +252,17 @@ export function exportAll(words: Word[], units: Unit[], now = new Date()) {
           const row = recToRow(w.cards[d]);
           return [
             d,
-            { card: row.card, due: row.due, asked_count: row.asked_count, asked_date: row.asked_date, last_rating: row.last_rating },
+            {
+              card: row.card,
+              due: row.due,
+              asked_count: row.asked_count,
+              asked_date: row.asked_date,
+              last_rating: row.last_rating,
+              in_note: row.in_note,
+              wrong_count: row.wrong_count,
+              right_streak: row.right_streak,
+              last_wrong_at: row.last_wrong_at,
+            },
           ];
         }),
       ),

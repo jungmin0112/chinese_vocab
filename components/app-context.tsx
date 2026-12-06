@@ -124,12 +124,14 @@ export function AppProvider({ userId, email, children }: { userId: string; email
   );
 
   const startNoteQuiz = useCallback(() => {
+    // 풀던 일반 퀴즈가 있으면 시작하지 않는다 (화면에서도 버튼을 막는다)
+    if (resumable || (sessionRef.current && !isFinished(sessionRef.current))) return false;
     const made = newNoteSession(words, new Date());
     if (!made) return false;
     setResumable(null);
     setSession(made);
     return true;
-  }, [words, setSession]);
+  }, [words, resumable, setSession]);
 
   return (
     <Ctx.Provider

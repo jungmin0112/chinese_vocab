@@ -65,7 +65,8 @@ export default function NotesPage() {
   const directions = settings.noteDirections;
   const total = noteEntries(words).length;
   const shown = noteWords(words, directions);
-  const quizBusy = session !== null && !isFinished(session); // 퀴즈 탭에서 풀던 퀴즈
+  // 퀴즈 탭에서 풀던 퀴즈(지금 푸는 중이거나, 새로고침 뒤 이어풀기를 기다리는 것)를 덮어쓰지 않는다
+  const quizBusy = (session !== null && !isFinished(session)) || resumable !== null;
 
   async function remove(word: Word, direction: Direction) {
     setBusy(true);

@@ -110,3 +110,12 @@ describe("설정 저장", () => {
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
   });
 });
+
+describe("내보내기", () => {
+  it("오답노트 기록도 카드마다 내보낸다", async () => {
+    const { exportAll } = await import("@/lib/db");
+    const w = withNote(word("apple", "苹果", "píng guǒ", "사과"), "hanzi_pinyin", { wrongCount: 2, rightStreak: 1, lastWrongAt: "2026-12-06T00:00:00.000Z" });
+    const card = exportAll([w], []).words[0].cards.hanzi_pinyin as Record<string, unknown>;
+    expect(card).toMatchObject({ in_note: true, wrong_count: 2, right_streak: 1, last_wrong_at: "2026-12-06T00:00:00.000Z" });
+  });
+});
