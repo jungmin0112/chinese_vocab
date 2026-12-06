@@ -84,17 +84,17 @@ export default function NotesPage() {
   function cell(word: Word, direction: Direction) {
     const note = word.cards[direction].note;
     if (!note.inNote) return <div className="cool-box note-empty">-</div>;
-    if (manage) {
-      return (
-        <button className="cool-box note-remove" disabled={busy} onClick={() => remove(word, direction)}>
-          빼기
-        </button>
-      );
-    }
     return (
-      <div className="cool-box again">
+      <div className={`cool-box again note-cell${manage ? " managing" : ""}`}>
         <span className="cool-main">오답</span>
         <span className="cool-sub">{note.wrongCount}회</span>
+        {manage && (
+          <button className="note-x" aria-label="오답노트에서 빼기" disabled={busy} onClick={() => remove(word, direction)}>
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M3 3l6 6M9 3l-6 6" />
+            </svg>
+          </button>
+        )}
       </div>
     );
   }
@@ -114,7 +114,7 @@ export default function NotesPage() {
         <div className="panel">
           <p className="muted small">표에 보여 줄 방향 (여러 개 선택)</p>
           <DirectionToggles directions={directions} onChange={(d) => updateSettings({ noteDirections: d })} />
-          <p className="muted small note-tip">노트 칸의 [빼기]를 누르면 노트에서 뺍니다.</p>
+          <p className="muted small note-tip">칸 모서리의 X를 누르면 오답노트에서 뺍니다.</p>
         </div>
       )}
       <WordTable

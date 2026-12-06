@@ -10,10 +10,17 @@
 .note-head p { margin: 0; }
 .note-quiz { margin-top: 14px; }
 .cool-box.note-empty { background: transparent; border-style: dashed; color: var(--muted); }
-button.cool-box.note-remove {
-  padding: 0; min-height: 0; font-size: 12px; box-shadow: none; transform: none;
-  background: var(--danger); border-color: var(--danger); color: #fff;
+.cool-box.note-cell { position: relative; }
+.cool-box.note-cell.managing { animation: note-wiggle 0.35s ease-in-out infinite alternate; }
+@keyframes note-wiggle { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+button.note-x {
+  position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; min-height: 0; padding: 0;
+  border-radius: 50%; border: 2px solid var(--bg, #fff); background: var(--danger); box-shadow: none;
+  display: flex; align-items: center; justify-content: center;
 }
+button.note-x:active:not(:disabled) { transform: scale(0.9); box-shadow: none; }
+button.note-x svg { width: 10px; height: 10px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .cool-box.note-cell.managing { animation: none; } }
 
 .settings-head { margin-bottom: 4px; }
 .settings-group { margin: 8px 0 20px; }
