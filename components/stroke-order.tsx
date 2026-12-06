@@ -1,15 +1,40 @@
 "use client";
 
 /**
- * 획순 (설계문서 19절). Hanzi Writer(MIT)로 글자마다 한 획씩 그린다. 칸을 누르면 다시 그린다.
+ * 단어 카드의 획순·쓰기 (설계문서 19·20절). Hanzi Writer(MIT).
  * 자료는 public/strokes/<유니코드 16진수>.json(HSK 글자), 없으면 jsDelivr의 hanzi-writer-data.
- * 획순 칸을 꾹 누르면 쓰기 연습(StrokePractice, 20절)으로 바뀐다.
+ *
+ * 세 가지 보기가 같은 크기의 칸을 쓴다 (12/6 정민: 넘어갈 때마다 크기가 달라 불편).
+ * - 획순: 글자마다 한 획씩 그린다. 칸을 누르면 다시 그린다.
+ * - 쓰기 연습: 한 획씩 맞춰 쓴다(틀린 획은 받지 않고 3번 틀리면 그 획을 보여 줌).
+ * - 겹쳐 쓰기: 흐린 글자 위에 다음 획이 그려지는 것을 보며 따라 쓴다.
+ * 바꾸기는 꾹 누르기: 획순 ⇄ 쓰기 연습(0.55초), 쓰기 연습에서 더 오래(1.6초) 누르면 점점 세지는 진동과 함께 겹쳐 쓰기.
+ * 겹쳐 쓰기에서 꾹 누르면 쓰기 연습으로 돌아간다. 보기를 바꿔도 쓰던 글씨는 그대로 남는다.
  */
 import { useEffect, useRef, useState } from "react";
 import type HanziWriterType from "hanzi-writer";
+import { vibrate } from "@/lib/haptics";
 
 const CDN = "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/";
-const SIZE = 96;
+const PER_PAGE = 4;
+const GAP = 10;
+const MAX_SIZE = 120;
+
+/** 꾹 누르기 시간 (ms) */
+const HOLD_SWITCH = 550;
+const HOLD_TRACE = 1600;
+/** 겹쳐 쓰기로 가는 동안 점점 세지는 진동: [누른 뒤 시간, 길이] */
+const RAMP: [number, number][] = [
+  [HOLD_SWITCH, 40],
+  [850, 55],
+  [1100, 75],
+  [1350, 100],
+];
+const TRACE_BUZZ = [160, 60, 160];
+/** 겹쳐 쓰기에서 다음 획을 다시 그려 보이는 간격 (ms) */
+const TRACE_REPEAT = 2000;
+
+export type StrokeMode = "order" | "practice" | "trace";
 
 /** 획순을 그릴 수 있는 글자(한자)만 */
 export function strokeChars(hanzi: string): string[] {
@@ -29,10 +54,18 @@ function cssVar(name: string, fallback: string): string {
   return v || fallback;
 }
 
-function StrokeBox({ char, onReady }: { char: string; onReady: (writer: HanziWriterType | null) => void }) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const loader = (c: string, onLoad: (d: any) => void, onError: (e?: unknown) => void) => {
+  loadChar(c).then(onLoad, onError);
+};
+
+/* ---------- 획순 칸 ---------- */
+
+function OrderBox({ char, size, onReady }: { char: string; size: number; onReady: (writer: HanziWriterType | null) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const writer = useRef<HanziWriterType | null>(null);
   const ready = useRef(onReady);
+  ready.current = onReady;
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -41,8 +74,8 @@ function StrokeBox({ char, onReady }: { char: string; onReady: (writer: HanziWri
       if (!alive || !box.current) return;
       box.current.innerHTML = "";
       const w = HanziWriter.create(box.current, char, {
-        width: SIZE,
-        height: SIZE,
+        width: size,
+        height: size,
         padding: 6,
         showCharacter: false,
         showOutline: true,
@@ -51,9 +84,7 @@ function StrokeBox({ char, onReady }: { char: string; onReady: (writer: HanziWri
         outlineColor: cssVar("--line", "#e5e7eb"),
         strokeAnimationSpeed: 1.2,
         delayBetweenStrokes: 180,
-        charDataLoader: (c, onLoad, onError) => {
-          loadChar(c).then(onLoad, onError);
-        },
+        charDataLoader: loader,
         onLoadCharDataError: () => {
           if (!alive) return;
           setFailed(true);
@@ -67,44 +98,162 @@ function StrokeBox({ char, onReady }: { char: string; onReady: (writer: HanziWri
       alive = false;
       writer.current = null;
     };
-  }, [char]);
+  }, [char, size]);
 
-  if (failed) return <div className="stroke-box stroke-missing">{char}</div>;
+  if (failed) return <div className="stroke-box stroke-missing" style={{ width: size, height: size }}>{char}</div>;
   return (
-    <button type="button" className="stroke-box" aria-label={`${char} 획순 다시 보기`} onClick={() => writer.current?.animateCharacter()}>
+    <button
+      type="button"
+      className="stroke-box"
+      style={{ width: size, height: size }}
+      aria-label={`${char} 획순 다시 보기`}
+      onClick={() => writer.current?.animateCharacter()}
+    >
       <div ref={box} />
     </button>
   );
 }
 
-/** 글자마다 칸을 두고, 모두 불러오면 앞 글자부터 차례로 한 번 그린다. */
-/** 꾹 누르기 (0.55초). 손가락이 움직이면 취소. 꾹 누른 뒤의 클릭은 막는다. */
-function useLongPress(onLongPress?: () => void) {
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+/* ---------- 쓰기 칸 (쓰기 연습 / 겹쳐 쓰기) ---------- */
+
+function WriteBox({
+  char,
+  size,
+  round,
+  trace,
+  onDone,
+}: {
+  char: string;
+  size: number;
+  round: number;
+  trace: boolean;
+  onDone: (mistakes: number) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    let writer: HanziWriterType | null = null;
+    let hintTimer: ReturnType<typeof setTimeout> | null = null;
+    // 겹쳐 쓰기: 다음에 쓸 획을 그려 보이고, 쓸 때까지 2초마다 다시 그린다
+    const showNext = (i: number, delay: number) => {
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => {
+        if (!alive || !writer) return;
+        writer.highlightStroke(i);
+        showNext(i, TRACE_REPEAT);
+      }, delay);
+    };
+    const stopHint = () => {
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = null;
+    };
+    import("hanzi-writer").then(({ default: HanziWriter }) => {
+      if (!alive || !box.current) return;
+      box.current.innerHTML = "";
+      writer = HanziWriter.create(box.current, char, {
+        width: size,
+        height: size,
+        padding: 6,
+        showCharacter: false,
+        showOutline: trace,
+        showHintAfterMisses: trace ? 1 : 3,
+        highlightOnComplete: true,
+        strokeColor: cssVar("--fg", "#1a1a1a"),
+        drawingColor: cssVar("--fg", "#1a1a1a"),
+        highlightColor: trace ? cssVar("--accent", "#1cb0f6") : cssVar("--ok", "#58cc02"),
+        outlineColor: cssVar("--line", "#e5e7eb"),
+        strokeHighlightSpeed: trace ? 0.5 : 2, // 겹쳐 쓰기는 획이 그려지는 게 보이도록 천천히
+        drawingWidth: Math.max(4, Math.round(size / 18)),
+        charDataLoader: loader,
+        onLoadCharDataError: () => alive && setFailed(true),
+      });
+      writer.quiz({
+        onCorrectStroke: ({ strokeNum, strokesRemaining }) => {
+          if (!trace) return;
+          if (strokesRemaining > 0) showNext(strokeNum + 1, 250);
+          else stopHint();
+        },
+        onComplete: ({ totalMistakes }) => {
+          stopHint();
+          if (alive) done.current(totalMistakes);
+        },
+      });
+      if (trace) showNext(0, 300);
+    });
+    return () => {
+      alive = false;
+      if (hintTimer) clearTimeout(hintTimer);
+      writer?.cancelQuiz();
+    };
+  }, [char, size, round, trace]);
+
+  if (failed) return <div className="stroke-box stroke-missing" style={{ width: size, height: size }}>{char}</div>;
+  return <div ref={box} className={`practice-box${trace ? " trace" : ""}`} style={{ width: size, height: size }} aria-label={`${char} 쓰기 칸`} />;
+}
+
+/* ---------- 꾹 누르기 ---------- */
+
+/**
+ * 획순·겹쳐 쓰기에서는 0.55초가 되면 바로 바꾼다.
+ * 쓰기 연습에서는 0.55초부터 점점 세게 진동하고, 그 사이에 손을 떼면 획순으로, 1.6초까지 누르면 겹쳐 쓰기로.
+ * 손가락이 움직이면(쓰는 중) 취소. 바꾼 뒤의 클릭은 막는다.
+ */
+function useModePress(mode: StrokeMode, setMode: (m: StrokeMode) => void) {
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const start = useRef<[number, number] | null>(null);
+  const armed = useRef(false);
   const fired = useRef(false);
-  const cancel = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
+  const clear = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
   };
-  if (!onLongPress) return {};
+  const cancel = () => {
+    clear();
+    armed.current = false;
+    start.current = null;
+  };
+  const later = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
+
   return {
     onPointerDown: (e: React.PointerEvent) => {
+      cancel();
       fired.current = false;
       start.current = [e.clientX, e.clientY];
-      cancel();
-      timer.current = setTimeout(() => {
-        fired.current = true;
-        navigator.vibrate?.(30);
-        onLongPress();
-      }, 550);
+      if (mode === "practice") {
+        later(HOLD_SWITCH, () => (armed.current = true));
+        for (const [at, ms] of RAMP) later(at, () => vibrate(ms));
+        later(HOLD_TRACE, () => {
+          clear();
+          armed.current = false;
+          fired.current = true;
+          vibrate(TRACE_BUZZ);
+          setMode("trace");
+        });
+      } else {
+        later(HOLD_SWITCH, () => {
+          clear();
+          fired.current = true;
+          vibrate(50);
+          setMode("practice");
+        });
+      }
     },
     onPointerMove: (e: React.PointerEvent) => {
       const s = start.current;
       if (s && Math.abs(e.clientX - s[0]) + Math.abs(e.clientY - s[1]) > 12) cancel();
     },
-    onPointerUp: cancel,
-    onPointerLeave: cancel,
+    onPointerUp: () => {
+      const toOrder = armed.current && !fired.current;
+      cancel();
+      if (toOrder) {
+        fired.current = true;
+        setMode("order");
+      }
+    },
     onPointerCancel: cancel,
     onClickCapture: (e: React.MouseEvent) => {
       if (fired.current) {
@@ -117,102 +266,35 @@ function useLongPress(onLongPress?: () => void) {
   };
 }
 
-export default function StrokeOrder({ hanzi, onLongPress }: { hanzi: string; onLongPress?: () => void }) {
-  const press = useLongPress(onLongPress);
+/* ---------- 전체 ---------- */
+
+const HINT: Record<StrokeMode, string> = {
+  order: "글자를 누르면 다시 그립니다. 꾹 누르면 쓰기 연습으로 바뀝니다.",
+  practice: "획순대로 한 획씩 써 보십시오. 꾹 누르면 획순 보기로, 더 오래 누르면 겹쳐 쓰기로 바뀝니다.",
+  trace: "파랗게 그려지는 획을 따라 써 보십시오. 꾹 누르면 쓰기 연습으로 돌아갑니다.",
+};
+
+export const MODE_TITLE: Record<StrokeMode, string> = { order: "획순", practice: "쓰기 연습", trace: "겹쳐 쓰기" };
+
+export default function StrokeStage({ hanzi, onModeChange }: { hanzi: string; onModeChange?: (m: StrokeMode) => void }) {
   const chars = strokeChars(hanzi);
   const key = chars.join("");
-  const writers = useRef<(HanziWriterType | null | undefined)[]>([]);
-  const played = useRef(false);
-
-  useEffect(() => {
-    writers.current = chars.map(() => undefined);
-    played.current = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  async function playAll() {
-    for (const w of writers.current) {
-      if (!w) continue;
-      await new Promise<void>((resolve) => w.animateCharacter({ onComplete: () => resolve() }));
-    }
-  }
-
-  function ready(i: number, w: HanziWriterType | null) {
-    writers.current[i] = w;
-    if (!played.current && writers.current.length === chars.length && writers.current.every((x) => x !== undefined)) {
-      played.current = true;
-      playAll();
-    }
-  }
-
-  if (chars.length === 0) return null;
-  return (
-    <div className="stroke-row" {...press}>
-      {chars.map((c, i) => (
-        <StrokeBox key={`${key}-${i}`} char={c} onReady={(w) => ready(i, w)} />
-      ))}
-    </div>
-  );
-}
-
-/* ===== 쓰기 연습 (20절, 정민 12/6: 단어 카드에서 획순을 꾹 누르면, 한 획씩 맞춰 쓰기) ===== */
-
-const PRACTICE_PER_PAGE = 4;
-const PRACTICE_GAP = 10;
-const PRACTICE_MAX = 150;
-
-function PracticeBox({ char, size, round, onDone }: { char: string; size: number; round: number; onDone: (mistakes: number) => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const done = useRef(onDone);
-  done.current = onDone;
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    let writer: HanziWriterType | null = null;
-    import("hanzi-writer").then(({ default: HanziWriter }) => {
-      if (!alive || !box.current) return;
-      box.current.innerHTML = "";
-      writer = HanziWriter.create(box.current, char, {
-        width: size,
-        height: size,
-        padding: 6,
-        showCharacter: false,
-        showOutline: false,
-        showHintAfterMisses: 3,
-        highlightOnComplete: true,
-        strokeColor: cssVar("--fg", "#1a1a1a"),
-        drawingColor: cssVar("--fg", "#1a1a1a"),
-        highlightColor: cssVar("--ok", "#58cc02"),
-        outlineColor: cssVar("--line", "#e5e7eb"),
-        drawingWidth: Math.max(4, Math.round(size / 18)),
-        charDataLoader: (c, onLoad, onError) => {
-          loadChar(c).then(onLoad, onError);
-        },
-        onLoadCharDataError: () => alive && setFailed(true),
-      });
-      writer.quiz({ onComplete: ({ totalMistakes }) => alive && done.current(totalMistakes) });
-    });
-    return () => {
-      alive = false;
-      writer?.cancelQuiz();
-    };
-  }, [char, size, round]);
-
-  if (failed) return <div className="stroke-box stroke-missing" style={{ width: size, height: size }}>{char}</div>;
-  return <div ref={box} className="practice-box" style={{ width: size, height: size }} aria-label={`${char} 쓰기 칸`} />;
-}
-
-/** 한 획씩 맞춰 쓰기. 틀린 획은 받아 주지 않고, 같은 획을 3번 틀리면 그 획을 보여 준다. 4글자씩 나눠 쓴다. */
-export function StrokePractice({ hanzi }: { hanzi: string }) {
-  const chars = strokeChars(hanzi);
   const wrap = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(320);
+  const [width, setWidth] = useState<number | null>(null);
+  const [mode, setModeState] = useState<StrokeMode>("order");
+  const [mounted, setMounted] = useState<Record<StrokeMode, boolean>>({ order: true, practice: false, trace: false });
   const [page, setPage] = useState(0);
-  const [round, setRound] = useState(0);
-  const [mistakes, setMistakes] = useState<Record<number, number>>({});
-  const pages = Math.max(1, Math.ceil(chars.length / PRACTICE_PER_PAGE));
-  const shown = chars.slice(page * PRACTICE_PER_PAGE, (page + 1) * PRACTICE_PER_PAGE);
+  const [rounds, setRounds] = useState({ practice: 0, trace: 0 });
+  const [mistakes, setMistakes] = useState<Record<"practice" | "trace", Record<number, number>>>({ practice: {}, trace: {} });
+  const writers = useRef<(HanziWriterType | null | undefined)[]>([]);
+  const played = useRef(-1);
+
+  function setMode(m: StrokeMode) {
+    setModeState(m);
+    setMounted((all) => ({ ...all, [m]: true }));
+    onModeChange?.(m);
+  }
+  const press = useModePress(mode, setMode);
 
   useEffect(() => {
     const el = wrap.current;
@@ -223,52 +305,119 @@ export function StrokePractice({ hanzi }: { hanzi: string }) {
     return () => ro.disconnect();
   }, []);
 
-  const n = Math.max(1, shown.length);
-  const size = Math.min(PRACTICE_MAX, Math.floor((width - PRACTICE_GAP * (n - 1)) / n));
-  const doneCount = shown.filter((_, i) => mistakes[page * PRACTICE_PER_PAGE + i] !== undefined).length;
+  useEffect(() => {
+    writers.current = chars.map(() => undefined);
+    played.current = -1;
+    setPage(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
-  function go(p: number) {
-    setPage(p);
-    setMistakes({});
-    setRound((r) => r + 1);
+  const pages = Math.max(1, Math.ceil(chars.length / PER_PAGE));
+  const first = page * PER_PAGE;
+  const shownCount = Math.min(PER_PAGE, chars.length - first);
+  const n = Math.max(1, Math.min(PER_PAGE, chars.length));
+  const size = width === null ? 0 : Math.min(MAX_SIZE, Math.floor((width - GAP * (n - 1)) / n));
+  const onPage = (i: number) => i >= first && i < first + PER_PAGE;
+
+  /** 지금 쪽의 획순을 앞 글자부터 차례로 한 번 그린다 */
+  async function playPage(p: number) {
+    for (let i = p * PER_PAGE; i < Math.min(chars.length, (p + 1) * PER_PAGE); i++) {
+      const w = writers.current[i];
+      if (!w) continue;
+      await new Promise<void>((resolve) => w.animateCharacter({ onComplete: () => resolve() }));
+    }
+  }
+  function maybePlay() {
+    const idx = [...Array(shownCount)].map((_, k) => first + k);
+    if (played.current !== page && idx.every((i) => writers.current[i] !== undefined)) {
+      played.current = page;
+      playPage(page);
+    }
+  }
+  useEffect(() => {
+    if (mode === "order") maybePlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, mode]);
+
+  function restart() {
+    if (mode === "order") {
+      playPage(page);
+      return;
+    }
+    const m = mode;
+    setRounds((r) => ({ ...r, [m]: r[m] + 1 }));
+    setMistakes((all) => ({ ...all, [m]: {} }));
   }
 
-  return (
-    <div className="practice" ref={wrap}>
-      <div className="practice-row" style={{ gap: PRACTICE_GAP }}>
-        {shown.map((c, i) => {
-          const idx = page * PRACTICE_PER_PAGE + i;
-          const m = mistakes[idx];
-          return (
-            <div key={`${round}-${idx}`} className="practice-cell" style={{ width: size }}>
-              <PracticeBox char={c} size={size} round={round} onDone={(k) => setMistakes((all) => ({ ...all, [idx]: k }))} />
-              <span className={`practice-result${m === undefined ? "" : m === 0 ? " ok" : " some"}`}>
-                {m === undefined ? " " : m === 0 ? "완벽" : `틀린 획 ${m}`}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="practice-bar">
-        {pages > 1 ? (
-          <div className="practice-pages">
-            <button type="button" className="small" disabled={page === 0} onClick={() => go(page - 1)} aria-label="앞 글자">
-              ‹
-            </button>
-            <span className="muted small">
-              {page * PRACTICE_PER_PAGE + 1}–{page * PRACTICE_PER_PAGE + shown.length} / {chars.length}글자
+  if (chars.length === 0) return null;
+
+  const layer = (m: StrokeMode) => (
+    <div className="stroke-layer" hidden={mode !== m} style={{ gap: GAP }}>
+      {chars.map((c, i) => {
+        const result = m === "order" ? undefined : mistakes[m][i];
+        return (
+          <div key={`${key}-${i}`} className="practice-cell" style={{ width: size, display: onPage(i) ? undefined : "none" }}>
+            {m === "order" ? (
+              <OrderBox
+                char={c}
+                size={size}
+                onReady={(w) => {
+                  writers.current[i] = w;
+                  if (mode === "order") maybePlay();
+                }}
+              />
+            ) : (
+              <WriteBox
+                char={c}
+                size={size}
+                round={rounds[m]}
+                trace={m === "trace"}
+                onDone={(k) => setMistakes((all) => ({ ...all, [m]: { ...all[m], [i]: k } }))}
+              />
+            )}
+            <span className={`practice-result${result === undefined ? "" : result === 0 ? " ok" : " some"}`}>
+              {result === undefined ? " " : result === 0 ? "완벽" : `틀린 획 ${result}`}
             </span>
-            <button type="button" className="small" disabled={page >= pages - 1} onClick={() => go(page + 1)} aria-label="다음 글자">
-              ›
-            </button>
           </div>
-        ) : (
-          <span className="muted small">{doneCount === shown.length ? "다 썼습니다." : "획순대로 한 획씩 써 보십시오."}</span>
-        )}
-        <button type="button" className="small" onClick={() => go(page)}>
-          다시 쓰기
-        </button>
-      </div>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className="stroke-stage" ref={wrap}>
+      {size > 0 && (
+        <div className={`stroke-row mode-${mode}`} {...press}>
+          {layer("order")}
+          {mounted.practice && layer("practice")}
+          {mounted.trace && layer("trace")}
+        </div>
+      )}
+      <p className="muted small stroke-hint">{HINT[mode]}</p>
+      {(pages > 1 || mode !== "order") && (
+        <div className="practice-bar">
+          {pages > 1 ? (
+            <div className="practice-pages">
+              <button type="button" className="small" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="앞 글자">
+                ‹
+              </button>
+              <span className="muted small">
+                {first + 1}–{first + shownCount} / {chars.length}글자
+              </span>
+              <button type="button" className="small" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} aria-label="다음 글자">
+                ›
+              </button>
+            </div>
+          ) : (
+            <span />
+          )}
+          {mode !== "order" && (
+            <button type="button" className="small" onClick={restart}>
+              다시 쓰기
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

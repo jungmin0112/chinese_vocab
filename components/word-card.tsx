@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { SpeakerIcon } from "@/components/icons";
-import StrokeOrder, { StrokePractice } from "@/components/stroke-order";
+import StrokeStage, { MODE_TITLE, type StrokeMode } from "@/components/stroke-order";
 import { speakChinese, stopSpeaking, warmVoices, type SpeakResult } from "@/lib/speech";
 import type { Example } from "@/lib/types";
 import { examplesOf } from "@/lib/word-examples";
@@ -36,7 +36,7 @@ function SpeakButton({ text, label, onResult }: { text: string; label: string; o
 /** 카드 내용. 시트 안에도, 퀴즈 채점 뒤 문제 아래에도 쓴다. */
 export function WordCardBody({ word }: { word: CardWord }) {
   const [notice, setNotice] = useState<string | null>(null);
-  const [practice, setPractice] = useState(false);
+  const [strokeMode, setStrokeMode] = useState<StrokeMode>("order");
   const examples = examplesOf(word);
   const onResult = (r: SpeakResult) => setNotice(SPEAK_NOTICE[r] ?? null);
 
@@ -55,22 +55,8 @@ export function WordCardBody({ word }: { word: CardWord }) {
       <div className="wc-meaning">{word.meanings.join(", ")}</div>
       {notice && <div className="notice wc-notice">{notice}</div>}
       <section className="wc-section">
-        <div className="wc-section-head">
-          <h3>{practice ? "쓰기 연습" : "획순"}</h3>
-          {practice && (
-            <button type="button" className="link" onClick={() => setPractice(false)}>
-              획순 보기
-            </button>
-          )}
-        </div>
-        {practice ? (
-          <StrokePractice hanzi={word.hanzi} />
-        ) : (
-          <>
-            <StrokeOrder hanzi={word.hanzi} onLongPress={() => setPractice(true)} />
-            <p className="muted small">글자를 누르면 다시 그리고, 꾹 누르면 쓰기 연습을 합니다.</p>
-          </>
-        )}
+        <h3>{MODE_TITLE[strokeMode]}</h3>
+        <StrokeStage hanzi={word.hanzi} onModeChange={setStrokeMode} />
       </section>
 
       <section className="wc-section">
