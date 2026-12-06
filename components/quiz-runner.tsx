@@ -1,10 +1,10 @@
 "use client";
 
-/** 문제 화면 (설계문서 14절). 예문 빈칸·간화자 직접 쓰기(20절), 채점 뒤 [단어 카드]. */
+/** 문제 화면 (설계문서 14절). 예문 빈칸·간화자 직접 쓰기(20절). 채점 뒤 단어 카드는 문제 아래에 붙고, 평가 버튼은 아래에 떠 있는 층(20절). */
 import { useState } from "react";
 import { SAVE_FAILED, useApp } from "@/components/app-context";
 import { saveCard } from "@/lib/db";
-import WordCard from "@/components/word-card";
+import { WordCardBody } from "@/components/word-card";
 import WriteAnswer from "@/components/write-answer";
 import { currentQuestion, DIRECTION_LABELS, gradeCurrent, gradeWritten, rateCurrent, writeChars, type Session } from "@/lib/quiz";
 import { ratingDot } from "@/lib/review";
@@ -23,7 +23,6 @@ export default function QuizRunner({ session }: { session: Session }) {
   const { words, setWords, setSession, setError } = useApp();
   const [saving, setSaving] = useState(false);
   const [retry, setRetry] = useState<Rating | "" | null>(null);
-  const [cardOpen, setCardOpen] = useState(false);
   const question = currentQuestion(session);
   const graded = session.current;
   const [promptSide, answerSide] = DIRECTION_SIDES[question.ref.direction];
@@ -61,14 +60,13 @@ export default function QuizRunner({ session }: { session: Session }) {
     }
     setSaving(false);
     setRetry(null);
-    setCardOpen(false);
     setError(null);
     setWords(next.words);
     setSession(next.session);
   }
 
   return (
-    <div className="quiz">
+    <div className={graded ? "quiz graded" : "quiz"}>
       <div className="quiz-top">
         <span className="muted small">
           {isNote && "오답노트 · "}
@@ -133,51 +131,52 @@ export default function QuizRunner({ session }: { session: Session }) {
         </button>
       )}
       {graded && word && (
-        <button className="link card-link" onClick={() => setCardOpen(true)}>
-          단어 카드 보기
-        </button>
+        <section className="quiz-card" aria-label="단어 카드">
+          <WordCardBody key={word.id} word={word} />
+        </section>
       )}
-      {cardOpen && word && <WordCard word={word} onClose={() => setCardOpen(false)} />}
 
-      {graded &&
-        (graded.correct && isNote ? (
-          // 오답노트 퀴즈는 평가 버튼이 없다 (정답은 Hard로 기록)
-          <div className="after">
-            <button className="primary" disabled={saving} onClick={() => rate("")}>
-              다음
-            </button>
-          </div>
-        ) : graded.correct ? (
-          <div className="after">
-            <p>얼마나 쉬웠나요?</p>
-            <div className="ratings">
-              {RATINGS.map((r) => (
-                <button key={r.value} className={`rate ${r.value}`} disabled={saving} onClick={() => rate(r.value)}>
-                  {r.label}
-                </button>
-              ))}
+      <div className={graded ? "quiz-dock" : undefined}>
+        {graded &&
+          (graded.correct && isNote ? (
+            // 오답노트 퀴즈는 평가 버튼이 없다 (정답은 Hard로 기록)
+            <div className="after">
+              <button className="primary" disabled={saving} onClick={() => rate("")}>
+                다음
+              </button>
             </div>
-          </div>
-        ) : (
-          <div className="after">
-            <p>
-              정답: <b>{question.answers.join(", ")}</b>
-            </p>
-            <button className="primary" disabled={saving} onClick={() => rate("")}>
-              다음
-            </button>
-          </div>
-        ))}
+          ) : graded.correct ? (
+            <div className="after">
+              <p>얼마나 쉬웠나요?</p>
+              <div className="ratings">
+                {RATINGS.map((r) => (
+                  <button key={r.value} className={`rate ${r.value}`} disabled={saving} onClick={() => rate(r.value)}>
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="after">
+              <p>
+                정답: <b>{question.answers.join(", ")}</b>
+              </p>
+              <button className="primary" disabled={saving} onClick={() => rate("")}>
+                다음
+              </button>
+            </div>
+          ))}
 
-      {retry !== null && (
-        <button className="primary" disabled={saving} onClick={() => rate(retry)}>
-          다시 시도
+        {retry !== null && (
+          <button className="primary" disabled={saving} onClick={() => rate(retry)}>
+            다시 시도
+          </button>
+        )}
+
+        <button className="link stop" disabled={saving} onClick={() => setSession(null)}>
+          그만하기
         </button>
-      )}
-
-      <button className="link stop" disabled={saving} onClick={() => setSession(null)}>
-        그만하기
-      </button>
+      </div>
     </div>
   );
 }

@@ -156,7 +156,26 @@ button.rate-test { margin-top: 16px; }
 .write-pad.disabled { opacity: 0.85; }
 button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size: 13px; }
 .write-guess { text-align: center; margin: 12px 0 0; }
-button.card-link { display: block; margin: 14px auto 0; }
+/* 채점 뒤: 단어 카드는 문제 아래, 평가 버튼은 아래에 떠 있는 층 (20절) */
+.quiz.graded { padding-bottom: 200px; }
+.quiz-card { margin-top: 24px; padding-top: 4px; border-top: 2px solid var(--line); }
+.quiz-dock {
+  position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 15;
+  padding: 44px 16px 6px; isolation: isolate;
+}
+.quiz-dock::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 46%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 46%);
+}
+.quiz-dock > * { max-width: 528px; margin-left: auto; margin-right: auto; }
+.quiz-dock .after { margin-top: 0; }
+.quiz-dock .after p { margin: 0 0 8px; text-align: center; }
+.quiz-dock .ratings { grid-template-columns: repeat(4, 1fr); }
+.quiz-dock .ratings button { padding-left: 4px; padding-right: 4px; }
+.quiz-dock .stop { margin-top: 6px; padding: 6px; min-height: 36px; background: transparent; border: 0; }
 
 /* 단어 카드 쓰기 연습 (20절) */
 .stroke-row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
