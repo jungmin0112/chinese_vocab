@@ -40,3 +40,23 @@ button.switch.on i { left: 25px; }
 .note-tip { margin: 10px 0 0; }
 
 .settings-group { scroll-margin-top: 12px; }
+
+/* 화면 모드 고르기: 네모 칸 안에 작은 예시 화면 (예시 색은 고정, 칸 테두리만 테마를 따른다) */
+.theme-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+button.theme-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 10px;
+  min-height: 0; font-size: 13px; line-height: 1.2; word-break: keep-all;
+}
+button.theme-tile.on { border-color: var(--accent); color: var(--accent); }
+.tp { width: 100%; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); display: flex; }
+.tp-screen { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 8px 7px; }
+.tp-screen i { display: block; border-radius: 3px; }
+.tp-light { background: #ffffff; }
+.tp-dark { background: #121212; }
+.tp-title { height: 7px; width: 60%; background: #58cc02; }
+.tp-card { height: 22px; background: #58cc02; border-radius: 5px !important; }
+.tp-light .tp-line { height: 4px; background: #e5e5e5; }
+.tp-dark .tp-line { height: 4px; background: #3a3a3a; }
+.tp-line.short { width: 60%; }
+.tp-button { margin-top: auto; height: 10px; background: #1cb0f6; border-radius: 5px !important; }
+.tp-split .tp-screen { padding: 8px 4px; }

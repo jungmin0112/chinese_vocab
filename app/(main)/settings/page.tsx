@@ -2,7 +2,7 @@
 
 /**
  * 설정 (설계문서 17절). 주제별 묶음, 켜고 끄는 것은 스위치. 이 기기에 저장한다.
- * 묶음: 홈 퀴즈 방향 → 단어 표 방향 → 오답노트 표 방향 → 오답노트 민감도. 다크 모드·진동은 3단계.
+ * 묶음: 화면(모드·진동) → 홈 퀴즈 방향 → 단어 표 방향 → 오답노트 표 방향 → 오답노트 민감도. 다크 모드·진동은 3단계.
  */
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -10,6 +10,29 @@ import DirectionSlots from "@/components/direction-slots";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
+import { THEMES, type Theme } from "@/lib/settings";
+
+const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
+
+/** 화면 모드 칸 안의 작은 예시 화면 (제목, 초록 카드, 글줄 두 개, 파란 버튼) */
+function ThemePreview({ theme }: { theme: Theme }) {
+  const screen = (mode: "light" | "dark") => (
+    <div className={`tp-screen tp-${mode}`}>
+      <i className="tp-title" />
+      <i className="tp-card" />
+      <i className="tp-line" />
+      <i className="tp-line short" />
+      <i className="tp-button" />
+    </div>
+  );
+  if (theme !== "system") return <div className="tp">{screen(theme)}</div>;
+  return (
+    <div className="tp tp-split">
+      {screen("light")}
+      {screen("dark")}
+    </div>
+  );
+}
 
 function Switch({ label, desc, on, onChange }: { label: string; desc?: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -43,6 +66,32 @@ export default function SettingsPage() {
         </button>
       </div>
       <h1>설정</h1>
+
+      <section className="settings-group" id="screen">
+        <h2>화면</h2>
+        <div className="theme-picker" role="radiogroup" aria-label="화면 모드">
+          {THEMES.map((t) => (
+            <button
+              key={t}
+              role="radio"
+              aria-checked={settings.theme === t}
+              className={`theme-tile ${settings.theme === t ? "on" : ""}`}
+              onClick={() => update({ theme: t })}
+            >
+              <ThemePreview theme={t} />
+              <span>{THEME_NAME[t]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="setting-list">
+          <Switch
+            label="진동"
+            desc="정답은 짧게 한 번, 오답·넘기기는 두 번"
+            on={settings.haptics}
+            onChange={(haptics) => update({ haptics })}
+          />
+        </div>
+      </section>
 
       <section className="settings-group" id="home">
         <h2>홈 퀴즈</h2>
