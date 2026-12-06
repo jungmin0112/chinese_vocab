@@ -2,7 +2,7 @@
 
 /**
  * 설정 (설계문서 17절). 주제별 묶음, 켜고 끄는 것은 스위치. 이 기기에 저장한다.
- * 위쪽 탭(옆으로 넘겨서도 바뀜, 12/6 정민): 디스플레이(화면 모드·햅틱) · 퀴즈(홈 퀴즈·오답노트) · 단어(단어 표).
+ * 위쪽 탭(옆으로 넘겨서도 바뀜, 12/6 정민): 디스플레이(화면 모드·햅틱) · 퀴즈(홈 퀴즈·오답노트 민감도) · 단어(단어 표·오답노트 표).
  */
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -166,22 +166,24 @@ export default function SettingsPage() {
             </div>
             <p className="settings-desc">같은 방향에서 2번 연속 맞히면 오답노트에서 빠집니다.</p>
           </section>
-          <section className="settings-group">
-            <h2>오답노트 표</h2>
-            <p className="settings-desc">오답노트 표에 보일 방향 칸입니다. 단어 표와 따로 고릅니다.</p>
-            <DirectionToggles directions={settings.noteDirections} onChange={(noteDirections) => update({ noteDirections })} />
-          </section>
         </>
       ),
     },
     {
       id: "words",
       content: (
-        <section className="settings-group">
-          <h2>단어 표</h2>
-          <p className="settings-desc">단어 탭과 홈 "오늘의 단어" 표에 보일 방향 칸입니다. 여러 개 고를 수 있습니다.</p>
-          <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
-        </section>
+        <>
+          <section className="settings-group">
+            <h2>단어 표</h2>
+            <p className="settings-desc">단어 탭과 홈 "오늘의 단어" 표에 보일 방향 칸입니다. 여러 개 고를 수 있습니다.</p>
+            <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
+          </section>
+          <section className="settings-group">
+            <h2>오답노트 표</h2>
+            <p className="settings-desc">오답노트 표에 보일 방향 칸입니다. 단어 표와 따로 고릅니다.</p>
+            <DirectionToggles directions={settings.noteDirections} onChange={(noteDirections) => update({ noteDirections })} />
+          </section>
+        </>
       ),
     },
   ];
