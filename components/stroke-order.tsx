@@ -354,13 +354,22 @@ const HINT: Record<StrokeMode, string> = {
 
 export const MODE_TITLE: Record<StrokeMode, string> = { order: "획순", practice: "쓰기 연습", trace: "겹쳐 쓰기" };
 
-export default function StrokeStage({ hanzi, onModeChange }: { hanzi: string; onModeChange?: (m: StrokeMode) => void }) {
+export default function StrokeStage({
+  hanzi,
+  onModeChange,
+  initialMode = "order",
+}: {
+  hanzi: string;
+  onModeChange?: (m: StrokeMode) => void;
+  /** 처음 보기 (설정의 쓰기 시험 칸은 쓰기 연습부터) */
+  initialMode?: StrokeMode;
+}) {
   const chars = strokeChars(hanzi);
   const key = chars.join("");
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
-  const [mode, setModeState] = useState<StrokeMode>("order");
-  const [mounted, setMounted] = useState<Record<StrokeMode, boolean>>({ order: true, practice: false, trace: false });
+  const [mode, setModeState] = useState<StrokeMode>(initialMode);
+  const [mounted, setMounted] = useState<Record<StrokeMode, boolean>>({ order: true, practice: initialMode === "practice", trace: initialMode === "trace" });
   const [page, setPage] = useState(0);
   const [rounds, setRounds] = useState({ practice: 0, trace: 0 });
   type WriteMode = "practice" | "trace";

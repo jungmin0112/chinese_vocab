@@ -247,3 +247,10 @@ button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size:
 .practice-pages { display: flex; align-items: center; gap: 10px; }
 .practice-bar button.small { min-width: 44px; }
 
+
+/* 설정 손글씨 채점 기준의 써 보기 칸 (12/7) */
+.write-try { border: 2px solid var(--line); border-radius: 20px; padding: 14px; margin: 12px 0 28px; }
+.try-title { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 700; }
+.try-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.try-hanzi { font-size: 22px; }
+.write-try .practice-bar { margin-top: 10px; }

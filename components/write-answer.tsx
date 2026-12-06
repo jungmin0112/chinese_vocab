@@ -10,8 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import WritePad from "@/components/write-pad";
 import { bestGuess, matchesTarget, recognize, warmRecognizer, type Stroke } from "@/lib/handwriting";
 import { loadSettings } from "@/lib/settings";
-import { loadChar, toData } from "@/lib/stroke-data";
-import { fitTo, scoreCharacter } from "@/lib/stroke-score";
+import { handSimilarity } from "@/lib/stroke-data";
 
 const GAP = 10;
 const MAX_SIZE = 150;
@@ -55,22 +54,11 @@ export default function WriteAnswer({
   const size = Math.min(MAX_SIZE, Math.floor((width - GAP * (chars.length - 1)) / chars.length));
   const ready = strokes.every((s) => s.length > 0);
 
-  /** 글자 하나의 모양 유사도 %. 자료를 못 읽으면 null */
-  async function similarityOf(i: number): Promise<number | null> {
-    try {
-      const { medians } = await loadChar(chars[i]);
-      const mine = (strokes[i] ?? []).map((st) => st.map((p) => toData(size, 0, p)));
-      return scoreCharacter(fitTo(mine, medians), medians);
-    } catch {
-      return null;
-    }
-  }
-
   async function check() {
     setBusy(true);
     try {
       const pass = loadSettings().quizWritePass;
-      const sims = await Promise.all(chars.map((_, i) => similarityOf(i)));
+      const sims = await Promise.all(chars.map((c, i) => handSimilarity(c, strokes[i] ?? [], size)));
       const needRecognize = sims.some((v) => v === null);
       const results = await Promise.all(strokes.map((s) => recognize(s).catch((e) => (needRecognize ? Promise.reject(e) : [] as string[]))));
       const correct = sims.every((v, i) => (v === null ? matchesTarget(results[i], chars[i]) : v >= pass));

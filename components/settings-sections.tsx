@@ -14,6 +14,7 @@ import { canVibrate, HAPTIC } from "@/lib/haptics";
 import { speakChinese } from "@/lib/speech";
 import { DIRECTION_LABELS } from "@/lib/quiz";
 import { APP_VERSION, CREDITS, REPO_URL } from "@/lib/app-info";
+import { PracticeWriteTry, QuizWriteTry } from "@/components/write-try";
 
 export type SectionId = "theme" | "home-quiz" | "choices" | "formats" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
 
@@ -309,6 +310,7 @@ function WriteSensBody() {
         onChange={(quizWritePass) => update({ quizWritePass })}
       />
       <p className="settings-desc">직접 쓰기 문제에서 모든 글자의 유사도가 이 값 이상이면 정답입니다. 채점 뒤 유사도를 보여 줍니다.</p>
+      <QuizWriteTry />
       <Slider
         label="쓰기 연습 정자 바꾸기 기준"
         min={WRITE_PASS.min}
@@ -320,6 +322,7 @@ function WriteSensBody() {
         onChange={(practicePartPass) => update({ practicePartPass })}
       />
       <p className="settings-desc">단어 카드 쓰기 연습에서 부수 하나가 이 값 이상 닮으면 정자로 바뀝니다.</p>
+      <PracticeWriteTry />
     </section>
   );
 }
