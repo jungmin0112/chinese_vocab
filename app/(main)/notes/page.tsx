@@ -26,6 +26,7 @@ export default function NotesPage() {
   const [settings, updateSettings] = useSettings();
   const [manage, setManage] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState<string | null>(null);
 
   if (session?.kind === "note") {
     return isFinished(session) ? <QuizResults session={session} /> : <QuizRunner session={session} />;
@@ -84,18 +85,27 @@ export default function NotesPage() {
   function cell(word: Word, direction: Direction) {
     const note = word.cards[direction].note;
     if (!note.inNote) return <div className="cool-box note-empty">-</div>;
-    return (
-      <div className={`cool-box again note-cell${manage ? " managing" : ""}`}>
+    const key = `${word.id}:${direction}`;
+    const body = (
+      <>
         <span className="cool-main">오답</span>
         <span className="cool-sub">{note.wrongCount}회</span>
-        {manage && (
-          <button className="note-x" aria-label="오답노트에서 빼기" disabled={busy} onClick={() => remove(word, direction)}>
-            <svg viewBox="0 0 12 12" aria-hidden="true">
-              <path d="M3 3l6 6M9 3l-6 6" />
-            </svg>
-          </button>
-        )}
-      </div>
+      </>
+    );
+    if (!manage) return <div className="cool-box again">{body}</div>;
+    // 관리 중: 칸이 흔들리고, 누르면 줄어들며 사라진 뒤 노트에서 뺀다
+    return (
+      <button
+        className={`cool-box again note-cell${leaving === key ? " leaving" : ""}`}
+        aria-label={`${word.hanzi} 오답노트에서 빼기`}
+        disabled={busy}
+        onClick={() => {
+          setLeaving(key);
+          setTimeout(() => remove(word, direction).finally(() => setLeaving(null)), 220);
+        }}
+      >
+        {body}
+      </button>
     );
   }
 
@@ -114,7 +124,7 @@ export default function NotesPage() {
         <div className="panel">
           <p className="muted small">표에 보여 줄 방향 (여러 개 선택)</p>
           <DirectionToggles directions={directions} onChange={(d) => updateSettings({ noteDirections: d })} />
-          <p className="muted small note-tip">칸 모서리의 X를 누르면 오답노트에서 뺍니다.</p>
+          <p className="muted small note-tip">흔들리는 칸을 누르면 오답노트에서 뺍니다.</p>
         </div>
       )}
       <WordTable
