@@ -14,6 +14,8 @@ export interface Settings {
   theme: Theme;
   /** 정답·오답 진동 */
   haptics: boolean;
+  /** 단어장에 없는 가짜 보기 (병음 성조 바꾸기, 비슷한 한자로 바꾸기, 18절) */
+  fakeChoices: boolean;
 }
 
 export type Theme = "light" | "dark" | "system";
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   homeSlots: { from: null, to: null },
   theme: "light",
   haptics: true,
+  fakeChoices: true,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -67,6 +70,7 @@ export function loadSettings(store = defaultStore()): Settings {
       })(),
       theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme,
       haptics: typeof s.haptics === "boolean" ? s.haptics : DEFAULT_SETTINGS.haptics,
+      fakeChoices: typeof s.fakeChoices === "boolean" ? s.fakeChoices : DEFAULT_SETTINGS.fakeChoices,
     };
   } catch {
     return DEFAULT_SETTINGS;

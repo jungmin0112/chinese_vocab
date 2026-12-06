@@ -104,7 +104,7 @@ describe("설정 저장", () => {
     const { loadSettings, saveSettings, DEFAULT_SETTINGS } = await import("@/lib/settings");
     const store = mem();
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
-    const custom = { noteSensitivity: { again: false, hard: true }, noteDirections: ["hanzi_pinyin" as const], homeSlots: { from: "pinyin" as const, to: null }, theme: "system" as const, haptics: false };
+    const custom = { noteSensitivity: { again: false, hard: true }, noteDirections: ["hanzi_pinyin" as const], homeSlots: { from: "pinyin" as const, to: null }, theme: "system" as const, haptics: false, fakeChoices: false };
     saveSettings(custom, store);
     expect(loadSettings(store)).toEqual(custom);
     store.setItem("settings", JSON.stringify({ theme: "보라", haptics: "네" }));

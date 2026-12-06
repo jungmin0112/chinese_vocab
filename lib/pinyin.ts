@@ -131,3 +131,31 @@ export function stripTones(text: string): string {
 export function syllableCount(pinyin: string): number {
   return tokenize(pinyin).length;
 }
+
+/**
+ * 성조만 바꾼 가짜 병음 (설계문서 18절). 음절 하나를 골라 성조를 다른 것(1~4성, 경성)으로 바꾼다.
+ * 정답과 exclude에 든 것은 내지 않는다. 읽을 수 없는 음절(문장 부호 등)은 건드리지 않는다.
+ */
+export function toneVariants(pinyin: string, count: number, rng: () => number = Math.random, exclude: Iterable<string> = []): string[] {
+  const tokens = tokenize(pinyin);
+  const parsed = tokens.map(parseSyllable);
+  const slots = parsed.map((p, i) => (p ? i : -1)).filter((i) => i >= 0);
+  if (slots.length === 0 || count <= 0) return [];
+  // 가능한 모든 가짜: 음절 하나의 성조만 다른 것
+  const all: string[] = [];
+  for (const i of slots) {
+    for (const tone of [1, 2, 3, 4, 0]) {
+      if (tone === parsed[i]!.tone) continue;
+      const out = tokens.map((t, j) => (j === i ? markSyllable(parsed[i]!.base, tone) : parsed[j] ? markSyllable(parsed[j]!.base, parsed[j]!.tone) : t));
+      all.push(out.join(" "));
+    }
+  }
+  const correct = tokens.map((t, j) => (parsed[j] ? markSyllable(parsed[j]!.base, parsed[j]!.tone) : t)).join(" ");
+  const skip = new Set([correct, ...exclude]);
+  const pool = [...new Set(all)].filter((v) => !skip.has(v));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
