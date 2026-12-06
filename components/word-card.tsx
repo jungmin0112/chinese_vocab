@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { SpeakerIcon } from "@/components/icons";
-import StrokeOrder from "@/components/stroke-order";
+import StrokeOrder, { StrokePractice } from "@/components/stroke-order";
 import { speakChinese, stopSpeaking, warmVoices, type SpeakResult } from "@/lib/speech";
 import type { Example } from "@/lib/types";
 import { examplesOf } from "@/lib/word-examples";
@@ -36,6 +36,7 @@ function SpeakButton({ text, label, onResult }: { text: string; label: string; o
 export default function WordCard({ word, onClose }: { word: CardWord; onClose: () => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const [practice, setPractice] = useState(false);
   const examples = examplesOf(word);
   const onResult = (r: SpeakResult) => setNotice(SPEAK_NOTICE[r] ?? null);
 
@@ -74,9 +75,22 @@ export default function WordCard({ word, onClose }: { word: CardWord; onClose: (
         {notice && <div className="notice wc-notice">{notice}</div>}
 
         <section className="wc-section">
-          <h3>획순</h3>
-          <StrokeOrder hanzi={word.hanzi} />
-          <p className="muted small">글자를 누르면 다시 그립니다.</p>
+          <div className="wc-section-head">
+            <h3>{practice ? "쓰기 연습" : "획순"}</h3>
+            {practice && (
+              <button type="button" className="link" onClick={() => setPractice(false)}>
+                획순 보기
+              </button>
+            )}
+          </div>
+          {practice ? (
+            <StrokePractice hanzi={word.hanzi} />
+          ) : (
+            <>
+              <StrokeOrder hanzi={word.hanzi} onLongPress={() => setPractice(true)} />
+              <p className="muted small">글자를 누르면 다시 그리고, 꾹 누르면 쓰기 연습을 합니다.</p>
+            </>
+          )}
         </section>
 
         <section className="wc-section">

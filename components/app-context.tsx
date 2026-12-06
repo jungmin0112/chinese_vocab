@@ -104,7 +104,8 @@ export function AppProvider({ userId, email, children }: { userId: string; email
   const startQuiz = useCallback<AppState["startQuiz"]>(
     async ({ mode, directions, candidates }) => {
       const now = new Date();
-      const made = newSession(words, { mode, directions, now, candidates, fakes: loadSettings().fakeChoices });
+      const s = loadSettings();
+      const made = newSession(words, { mode, directions, now, candidates, fakes: s.fakeChoices, formats: { example: s.exampleRatio, write: s.writeRatio } });
       if (!made) return false;
       const byId = new Map(made.words.map((w) => [w.id, w]));
       try {
@@ -127,7 +128,8 @@ export function AppProvider({ userId, email, children }: { userId: string; email
   const startNoteQuiz = useCallback(() => {
     // 풀던 일반 퀴즈가 있으면 시작하지 않는다 (화면에서도 버튼을 막는다)
     if (resumable || (sessionRef.current && !isFinished(sessionRef.current))) return false;
-    const made = newNoteSession(words, new Date(), Math.random, loadSettings().fakeChoices);
+    const s = loadSettings();
+    const made = newNoteSession(words, new Date(), Math.random, s.fakeChoices, { example: s.exampleRatio, write: s.writeRatio });
     if (!made) return false;
     setResumable(null);
     setSession(made);

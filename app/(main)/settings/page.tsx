@@ -10,7 +10,7 @@ import DirectionSlots from "@/components/direction-slots";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
-import { SPEECH_RATE, THEMES, type Theme } from "@/lib/settings";
+import { RATIO, SPEECH_SPEED, THEMES, type Theme } from "@/lib/settings";
 import { canVibrate, HAPTIC } from "@/lib/haptics";
 import { speakChinese } from "@/lib/speech";
 
@@ -177,6 +177,32 @@ export default function SettingsPage() {
             <p className="settings-desc">신규 단어는 0개, 학습 중 1개, 복습 단계 2개, 안정도 21일 이상이면 3개(보기 4개 중)입니다.</p>
           </section>
           <section className="settings-group">
+            <h2>문제 형식</h2>
+            <p className="settings-desc">뜻·병음을 보고 간화자를 답하는 문제를 어떤 모습으로 낼지 정합니다. 두 비율은 따로 정해서 겹칠 수 있습니다.</p>
+            <Slider
+              label="예문 빈칸"
+              min={RATIO.min}
+              max={RATIO.max}
+              step={RATIO.step}
+              value={settings.exampleRatio}
+              format={(v) => `${v}%`}
+              ends={["안 냄", "항상"]}
+              onChange={(exampleRatio) => update({ exampleRatio })}
+            />
+            <p className="settings-desc">초기 단계(신규·학습 중) 카드를 예문에서 그 단어를 빈칸으로 바꿔 냅니다. 뜻 → 간화자는 한국어 해석, 병음 → 간화자는 예문 병음을 함께 보여 줍니다.</p>
+            <Slider
+              label="간화자 직접 쓰기"
+              min={RATIO.min}
+              max={RATIO.max}
+              step={RATIO.step}
+              value={settings.writeRatio}
+              format={(v) => `${v}%`}
+              ends={["안 냄", "항상"]}
+              onChange={(writeRatio) => update({ writeRatio })}
+            />
+            <p className="settings-desc">보기 대신 칸에 손으로 써서 답합니다. 4글자 이하 단어만이고, 인식 결과 상위 3개 안에 정답 글자가 있으면 맞힌 것으로 봅니다.</p>
+          </section>
+          <section className="settings-group">
             <h2>오답노트 민감도</h2>
             <p className="settings-desc">틀린 답과 넘긴 문제는 언제나 오답노트에 들어갑니다. 맞힌 뒤 고른 평가 중 어느 것을 오답으로 볼지 정합니다.</p>
             <div className="setting-list">
@@ -214,23 +240,17 @@ export default function SettingsPage() {
           </section>
           <section className="settings-group">
             <h2>발음 읽기 속도</h2>
-            <p className="settings-desc">단어 카드의 🔊 버튼으로 읽어 줄 때의 속도입니다. 1.0배가 기기 기본 속도입니다.</p>
-            <div className="rate-row">
-              <input
-                type="range"
-                min={SPEECH_RATE.min}
-                max={SPEECH_RATE.max}
-                step={SPEECH_RATE.step}
-                value={settings.speechRate}
-                onChange={(e) => update({ speechRate: Math.round(Number(e.target.value) * 10) / 10 })}
-                aria-label="발음 읽기 속도"
-              />
-              <span className="rate-value">{settings.speechRate.toFixed(1)}배</span>
-            </div>
-            <div className="rate-ends muted small">
-              <span>느리게</span>
-              <span>빠르게</span>
-            </div>
+            <p className="settings-desc">단어 카드의 🔊 버튼으로 읽어 줄 때의 속도입니다. 1.0배가 기본입니다.</p>
+            <Slider
+              label="발음 읽기 속도"
+              min={SPEECH_SPEED.min}
+              max={SPEECH_SPEED.max}
+              step={SPEECH_SPEED.step}
+              value={settings.speechSpeed}
+              format={(v) => `${v.toFixed(1)}배`}
+              ends={["0.5배", "2배"]}
+              onChange={(speechSpeed) => update({ speechSpeed })}
+            />
             <button className="rate-test" onClick={() => speakChinese("我喜欢学汉语。")}>
               들어 보기
             </button>
@@ -270,5 +290,48 @@ export default function SettingsPage() {
         ))}
       </div>
     </>
+  );
+}
+
+/** 설정 슬라이더: 이름, 현재 값, 양 끝 글자 */
+function Slider({
+  label,
+  min,
+  max,
+  step,
+  value,
+  format,
+  ends,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  format: (v: number) => string;
+  ends: [string, string];
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="slider">
+      <div className="slider-head">
+        <span>{label}</span>
+        <b>{format(value)}</b>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number((Math.round(Number(e.target.value) / step) * step).toFixed(3)))}
+        aria-label={label}
+      />
+      <div className="slider-ends muted small">
+        <span>{ends[0]}</span>
+        <span>{ends[1]}</span>
+      </div>
+    </div>
   );
 }

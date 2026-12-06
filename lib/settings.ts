@@ -16,18 +16,36 @@ export interface Settings {
   haptics: boolean;
   /** 단어장에 없는 가짜 보기 (병음 성조 바꾸기, 비슷한 한자로 바꾸기, 18절) */
   fakeChoices: boolean;
-  /** 발음 듣기 읽기 속도 (1이 기기 기본 속도, 19절) */
-  speechRate: number;
+  /** 발음 읽기 속도 (화면에 보이는 배율 0.5~2.0, 1.0이 기본. 실제 음성 속도는 speechRateOf로 바꾼다, 19절) */
+  speechSpeed: number;
+  /** 예문 빈칸으로 낼 비율 % (뜻·병음 → 간화자 카드가 초기 단계일 때, 20절) */
+  exampleRatio: number;
+  /** 간화자를 손으로 써서 답할 비율 % (뜻·병음 → 간화자, 4글자 이하, 20절) */
+  writeRatio: number;
 }
 
 export type Theme = "light" | "dark" | "system";
 export const THEMES: Theme[] = ["light", "dark", "system"];
 
-/** 읽기 속도 범위 (12/6 정민: 너무 빨라 설정에서 조절) */
-export const SPEECH_RATE = { min: 0.4, max: 1.2, step: 0.1, default: 0.7 };
-export function clampRate(v: unknown): number {
-  const n = typeof v === "number" && Number.isFinite(v) ? v : SPEECH_RATE.default;
-  return Math.round(Math.min(SPEECH_RATE.max, Math.max(SPEECH_RATE.min, n)) * 10) / 10;
+/**
+ * 읽기 속도 (12/6 정민: 너무 빨라 설정에서 조절, 표시는 0.5~2배로).
+ * 화면 배율 0.5~1.0~2.0을 실제 음성 속도 0.4~0.7~1.2로 바꾼다 (1.0배 = 전에 고른 기본 0.7).
+ */
+export const SPEECH_SPEED = { min: 0.5, max: 2, step: 0.1, default: 1 };
+export function speechRateOf(speed: number): number {
+  const s = clampNumber(speed, SPEECH_SPEED.min, SPEECH_SPEED.max, SPEECH_SPEED.default);
+  return s <= 1 ? 0.4 + (s - 0.5) * 0.6 : 0.7 + (s - 1) * 0.5;
+}
+
+/** 예문 빈칸·직접 쓰기 비율 (%) */
+export const RATIO = { min: 0, max: 100, step: 10 };
+export const DEFAULT_EXAMPLE_RATIO = 40; // 12/6 정민: 너무 자주 나오지 않게 40%
+export const DEFAULT_WRITE_RATIO = 30;
+
+function clampNumber(v: unknown, min: number, max: number, fallback: number, step = 0.1): number {
+  const n = typeof v === "number" && Number.isFinite(v) ? v : fallback;
+  const c = Math.min(max, Math.max(min, n));
+  return Number((Math.round(c / step) * step).toFixed(3));
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,7 +55,9 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "light",
   haptics: true,
   fakeChoices: true,
-  speechRate: SPEECH_RATE.default,
+  speechSpeed: SPEECH_SPEED.default,
+  exampleRatio: DEFAULT_EXAMPLE_RATIO,
+  writeRatio: DEFAULT_WRITE_RATIO,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -81,7 +101,9 @@ export function loadSettings(store = defaultStore()): Settings {
       theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme,
       haptics: typeof s.haptics === "boolean" ? s.haptics : DEFAULT_SETTINGS.haptics,
       fakeChoices: typeof s.fakeChoices === "boolean" ? s.fakeChoices : DEFAULT_SETTINGS.fakeChoices,
-      speechRate: clampRate(s.speechRate),
+      speechSpeed: clampNumber(s.speechSpeed, SPEECH_SPEED.min, SPEECH_SPEED.max, SPEECH_SPEED.default),
+      exampleRatio: clampNumber(s.exampleRatio, RATIO.min, RATIO.max, DEFAULT_EXAMPLE_RATIO, RATIO.step),
+      writeRatio: clampNumber(s.writeRatio, RATIO.min, RATIO.max, DEFAULT_WRITE_RATIO, RATIO.step),
     };
   } catch {
     return DEFAULT_SETTINGS;

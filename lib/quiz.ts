@@ -3,6 +3,7 @@
  * 영어 단어장 quiz.py를 카드(단어, 방향) 단위와 6방향 문제로 옮긴 것. 문제는 모두 객관식이다.
  */
 import { hanziVariants } from "./hanzi-fakes";
+import { examplesOf } from "./word-examples";
 import { syllableCount, toneVariants } from "./pinyin";
 import { applyRating, markAsked, nextDueText, selectCards, todayKst, type Rng } from "./review";
 import { CardState, DIRECTION_SIDES, type CardRecord, type CardRef, type Direction, type Rating, type Side, type UnitFilter, type Word } from "./types";
@@ -23,7 +24,18 @@ export const DIRECTION_LABELS: Record<Direction, string> = {
 /** 성분 이름 (퀴즈 방향 칸, 아이콘의 읽기용 이름). */
 export const SIDE_NAME: Record<Side, string> = { hanzi: "간화자", meaning: "뜻", pinyin: "한어병음" };
 
-export type Question = { type: "choice"; ref: CardRef; prompt: string; correct: string; choices: string[]; answers: string[] };
+export type Question = {
+  type: "choice";
+  ref: CardRef;
+  prompt: string;
+  correct: string;
+  choices: string[];
+  answers: string[];
+  /** 예문 빈칸 (20절): 그 단어를 ＿로 바꾼 예문과, 뜻→간화자면 한국어 해석·병음→간화자면 예문 병음 */
+  example?: { sentence: string; hint: string };
+  /** 간화자를 손으로 써서 답한다 (20절). 보기(choices)는 쓰지 않는다 */
+  write?: boolean;
+};
 // prompt: 방향의 문제 성분 (뜻이면 뜻을 ", "로 이은 것)
 // correct·choices: 방향의 정답 성분 (보기 2~4개). answers: 정답 표시용 (correct와 같은 글자 하나)
 
@@ -171,16 +183,85 @@ export function makeChoices(
 }
 
 /** 카드 목록으로 문제 목록을 만들어 섞는다. 보기를 만들 수 없는 카드는 뺀다. */
-export function makeQuestions(refs: CardRef[], allWords: Word[], rng: Rng = Math.random, useFakes = false): Question[] {
+/** 문제 형식 비율 % (설정, 20절). 뜻·병음 → 간화자 방향에만 쓴다. */
+export interface QuestionFormats {
+  example: number;
+  write: number;
+}
+export const NO_FORMATS: QuestionFormats = { example: 0, write: 0 };
+/** 손으로 써서 답할 수 있는 최대 글자 수 (퀴즈 칸을 가로로 4개까지) */
+export const WRITE_MAX_CHARS = 4;
+
+/** 쓰기 칸을 만들 글자 (한자만. 太~了 → 太, 了) */
+export function writeChars(hanzi: string): string[] {
+  return [...hanzi].filter((c) => /\p{Script=Han}/u.test(c));
+}
+
+/**
+ * 예문에서 단어를 ＿로 바꾼다. 太~了처럼 ~로 나뉜 단어는 조각마다 차례로 바꾼다.
+ * 단어 끝의 문장 부호(속담의 。)는 떼고 찾는다. 못 찾으면 null.
+ */
+export function blankSentence(sentence: string, hanzi: string): string | null {
+  const core = hanzi.replace(/[。！？，、.!?,\s]+$/u, "");
+  const parts = core
+    .split(/[~～]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return null;
+  let out = sentence;
+  let from = 0;
+  for (const part of parts) {
+    const i = out.indexOf(part, from);
+    if (i < 0) return null;
+    const blank = "＿".repeat([...part].length);
+    out = out.slice(0, i) + blank + out.slice(i + part.length);
+    from = i + blank.length;
+  }
+  return out;
+}
+
+/** 초기 단계(신규·학습 중·다시 학습 중) 카드인지. 예문 빈칸은 이때만 낸다. */
+function isEarly(rec: CardRecord | undefined): boolean {
+  return !rec?.card || rec.card.state !== CardState.Review;
+}
+
+function pickExample(word: Word, direction: Direction, rng: Rng): Question["example"] | undefined {
+  const options = examplesOf(word)
+    .map((ex) => {
+      const sentence = blankSentence(ex.zh, word.hanzi);
+      const hint = direction === "meaning_hanzi" ? ex.ko : ex.pinyin;
+      return sentence && hint ? { sentence, hint } : null;
+    })
+    .filter((x): x is { sentence: string; hint: string } => x !== null);
+  return options.length ? options[Math.floor(rng() * options.length)] : undefined;
+}
+
+export function makeQuestions(
+  refs: CardRef[],
+  allWords: Word[],
+  rng: Rng = Math.random,
+  useFakes = false,
+  formats: QuestionFormats = NO_FORMATS,
+): Question[] {
   const byId = new Map(allWords.map((w) => [w.id, w]));
   const questions: Question[] = [];
   for (const ref of refs) {
     const word = byId.get(ref.wordId);
     if (!word) continue;
-    const made = makeChoices(word, ref.direction, allWords, rng, useFakes ? fakeCount(word.cards[ref.direction]) : 0);
-    if (!made) continue;
+    const toHanzi = DIRECTION_SIDES[ref.direction][1] === "hanzi";
+    const rec = word.cards[ref.direction];
+    const example = toHanzi && isEarly(rec) && rng() * 100 < formats.example ? pickExample(word, ref.direction, rng) : undefined;
+    const chars = writeChars(word.hanzi);
+    const write = toHanzi && chars.length > 0 && chars.length <= WRITE_MAX_CHARS && rng() * 100 < formats.write;
+    const made = makeChoices(word, ref.direction, allWords, rng, useFakes ? fakeCount(rec) : 0);
+    // 쓰기 문제는 보기가 필요 없다 (다른 단어가 없어도 낼 수 있다)
+    if (!made && !write) continue;
+    const correct = made?.correct ?? word.hanzi;
     const prompt = sideText(word, DIRECTION_SIDES[ref.direction][0]);
-    questions.push({ type: "choice", ref, prompt, answers: [made.correct], correct: made.correct, choices: made.choices });
+    const q: Question = { type: "choice", ref, prompt, answers: [correct], correct, choices: write ? [] : made!.choices };
+    if (example) q.example = example;
+    if (write) q.write = true;
+    questions.push(q);
   }
   return shuffle(questions, rng);
 }
@@ -212,6 +293,8 @@ export interface NewSessionOptions {
   rng?: Rng;
   /** 가짜 보기 (설정, 18절) */
   fakes?: boolean;
+  /** 예문 빈칸·직접 쓰기 비율 (설정, 20절) */
+  formats?: QuestionFormats;
 }
 
 /**
@@ -220,11 +303,11 @@ export interface NewSessionOptions {
  */
 export function newSession(
   allWords: Word[],
-  { mode, directions, now, candidates, rng = Math.random, fakes = false }: NewSessionOptions,
+  { mode, directions, now, candidates, rng = Math.random, fakes = false, formats = NO_FORMATS }: NewSessionOptions,
 ): { session: Session; words: Word[]; asked: CardRef[] } | null {
   const picked = selectCards(candidates ?? allWords, mode, directions, now, undefined, rng);
   // 보기를 만들 수 없는 카드(오답 보기가 하나도 없음)는 출제하지 않고, 출제 횟수도 올리지 않는다
-  const questions = makeQuestions(picked, allWords, rng, fakes);
+  const questions = makeQuestions(picked, allWords, rng, fakes, formats);
   if (questions.length === 0) return null;
   const refs = picked.filter((r) => questions.some((q) => q.ref.wordId === r.wordId && q.ref.direction === r.direction));
   const words = markAsked(allWords, refs, now);
@@ -243,9 +326,15 @@ export function newSession(
  * 오답노트 퀴즈 한 판 (17절). 노트의 카드를 오답 많은 순으로 최대 15개, 각자 틀린 방향으로 낸다.
  * 하루 3회 제한에 세지 않으므로 출제 횟수를 올리지 않는다.
  */
-export function newNoteSession(allWords: Word[], now: Date, rng: Rng = Math.random, fakes = false): Session | null {
+export function newNoteSession(
+  allWords: Word[],
+  now: Date,
+  rng: Rng = Math.random,
+  fakes = false,
+  formats: QuestionFormats = NO_FORMATS,
+): Session | null {
   const refs = noteEntries(allWords).slice(0, NOTE_QUIZ_MAX).map((e) => e.ref);
-  const questions = makeQuestions(refs, allWords, rng, fakes);
+  const questions = makeQuestions(refs, allWords, rng, fakes, formats);
   if (questions.length === 0) return null;
   return { directions: [], questions, index: 0, results: [], current: null, startedDate: todayKst(now), kind: "note" };
 }
@@ -261,6 +350,11 @@ export function isFinished(session: Session): boolean {
 /** 지금 문제를 채점한다. 원본은 바꾸지 않는다. */
 export function gradeCurrent(session: Session, answer: string): Session {
   return { ...session, current: { correct: grade(currentQuestion(session), answer), answer } };
+}
+
+/** 쓰기 문제 채점 결과를 넣는다 (인식은 화면에서 한다). answer는 인식된 글자, 넘기면 "". */
+export function gradeWritten(session: Session, answer: string, correct: boolean): Session {
+  return { ...session, current: { correct: answer.trim() !== "" && correct, answer } };
 }
 
 /**
