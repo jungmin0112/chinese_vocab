@@ -72,3 +72,5 @@ button.theme-tile.on { border-color: var(--accent); color: var(--accent); }
 .tp-line.short { width: 60%; }
 .tp-button { margin-top: auto; height: 10px; background: #1cb0f6; border-radius: 5px !important; }
 .tp-split .tp-screen { padding: 8px 4px; }
+.haptic-test { margin-top: 14px; }
+.haptic-note { margin: 12px 0 0; }

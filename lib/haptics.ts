@@ -3,16 +3,22 @@
  */
 import { loadSettings } from "./settings";
 
+// 갤럭시에서 15~30ms는 거의 느껴지지 않아(12/6 정민) 늘렸다
 export const HAPTIC = {
-  correct: 15, // 짧게 한 번
-  wrong: [30, 60, 30], // 짧게 두 번 (넘기기 포함)
-  remove: 15, // 오답노트에서 뺄 때
+  correct: 50, // 한 번
+  wrong: [80, 70, 80], // 두 번 (넘기기 포함)
+  remove: 40, // 오답노트에서 뺄 때
 } as const;
+
+/** 이 브라우저가 진동을 지원하는지 (아이폰 사파리 등은 지원하지 않음) */
+export function canVibrate(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+}
 
 export function vibrate(pattern: number | readonly number[]): void {
   try {
     if (!loadSettings().haptics) return;
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(pattern as number | number[]);
+    if (canVibrate()) navigator.vibrate(pattern as number | number[]);
   } catch {
     // 무시
   }
