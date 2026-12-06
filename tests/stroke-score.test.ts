@@ -35,3 +35,11 @@ describe("자유 쓰기 완성도", () => {
     expect(scoreCharacter([], zhong)).toBe(0);
   });
 });
+
+describe("부수(부분) 나누기 자료", () => {
+  const parts = (hex: string) => JSON.parse(readFileSync(`public/strokes/${hex}.json`, "utf8")).parts as number[];
+  it("旗는 方 | 𠂉 | 其, 袍는 衤 | 包", () => {
+    expect(parts("65d7")).toEqual([4, 6, 14]);
+    expect(parts("888d")).toEqual([5, 10]);
+  });
+});

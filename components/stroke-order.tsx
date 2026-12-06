@@ -6,7 +6,7 @@
  *
  * 세 가지 보기가 같은 크기의 칸을 쓴다 (12/6 정민: 넘어갈 때마다 크기가 달라 불편).
  * - 획순: 글자마다 한 획씩 그린다. 칸을 누르면 다시 그린다.
- * - 쓰기 연습: 빈 칸에 자유롭게 쓴다. [채점]을 누르면 글자마다 완성도를 퍼센트로 보여 준다(lib/stroke-score).
+ * - 쓰기 연습: 빈 칸에 자유롭게 쓴다. 부수(부분) 하나를 다 쓰면 닮았을 때 그 부분이 정자로 바뀐다. [채점]을 누르면 글자마다 완성도를 퍼센트로 보여 준다(lib/stroke-score).
  * - 겹쳐 쓰기: 흐린 글자 위에 다음 획이 그려지는 것을 보며 자유롭게 따라 쓴다. 채점은 같다.
  * 바꾸기는 꾹 누르기: 획순 ⇄ 쓰기 연습(0.55초), 쓰기 연습에서 더 오래(1.6초) 누르면 점점 세지는 진동과 함께 겹쳐 쓰기.
  * 겹쳐 쓰기에서 꾹 누르면 쓰기 연습으로 돌아간다. 보기를 바꿔도 쓰던 글씨는 그대로 남는다.
@@ -42,7 +42,9 @@ export function strokeChars(hanzi: string): string[] {
   return [...hanzi].filter((c) => /\p{Script=Han}/u.test(c));
 }
 
-const charCache = new Map<string, Promise<{ medians: Pt[][] }>>();
+/** strokes: 획 모양(SVG path), medians: 획 가운데 선, parts: 부분이 끝나는 획 번호(scripts/add-stroke-parts.py, CDN 자료엔 없음) */
+type CharData = { strokes: string[]; medians: Pt[][]; parts?: number[] };
+const charCache = new Map<string, Promise<CharData>>();
 function loadChar(char: string) {
   let p = charCache.get(char);
   if (!p) {
@@ -53,7 +55,7 @@ function loadChar(char: string) {
   return p;
 }
 
-async function fetchChar(char: string) {
+async function fetchChar(char: string): Promise<CharData> {
   const local = await fetch(`/strokes/${char.codePointAt(0)!.toString(16)}.json`);
   if (local.ok) return local.json();
   const remote = await fetch(`${CDN}${encodeURIComponent(char)}.json`);
@@ -132,6 +134,14 @@ const PAD = 6;
 /** 꾹 눌러 보기를 바꿀 때 찍힌 점은 획으로 치지 않는다 */
 const TAP_MOVE = 12;
 const TAP_HOLD = 400;
+/** 부분 하나를 다 썼을 때 이 점수 이상이면 정자로 바꾼다 (한 손으로 써도 되게 너그럽게) */
+const PART_PASS = 40;
+
+/** 부분 [시작, 끝) 목록. 자료에 없으면 글자 전체가 한 부분. */
+function partRanges(data: CharData): [number, number][] {
+  const ends = data.parts?.length ? data.parts : [data.medians.length];
+  return ends.map((end, k) => [k === 0 ? 0 : ends[k - 1], end]);
+}
 
 /** 화면 좌표 → 자료 좌표(1024 칸). Hanzi Writer의 Positioner와 같은 계산. */
 function toData(size: number, [px, py]: Pt): Pt {
@@ -145,6 +155,8 @@ const pathOf = (pts: Pt[]) =>
 
 /**
  * 자유롭게 쓰는 칸 (12/6 정민: 획마다 맞고 틀림을 따지지 않고, 다 쓴 뒤 완성도만 본다).
+ * 12/7 정민: 획마다 멈추지 않고 쭉 쓰되, 부수(부분) 하나의 획 수만큼 쓰면 그 부분을 비교해
+ * 닮았으면 정자로 바꿔 보여 준다. 안 닮았으면 쓴 글씨를 그대로 둔다(막지 않음). 채점은 쓴 글씨 그대로.
  * 겹쳐 쓰기는 흐린 글자를 깔고, 지금까지 쓴 획 수 다음 순번의 획을 파랗게 그려 보인다.
  */
 function WriteBox({
@@ -166,6 +178,30 @@ function WriteBox({
   const [drawing, setDrawing] = useState<Pt[] | null>(null);
   const live = useRef<{ pts: Pt[]; at: number; id: number } | null>(null);
   const width = Math.max(4, Math.round(size / 18));
+  const [data, setData] = useState<CharData | null>(null);
+  /** 정자로 바뀐 부분 [시작, 끝) */
+  const [neat, setNeat] = useState<[number, number][]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    loadChar(char).then((d) => alive && setData(d), () => {});
+    return () => {
+      alive = false;
+    };
+  }, [char]);
+
+  // 부분 하나의 끝 획까지 쓰면 그 부분을 비교한다
+  useEffect(() => {
+    if (!data) return;
+    const n = strokes.length;
+    const range = partRanges(data).find(([, end]) => end === n);
+    if (!range || neat.some(([a]) => a === range[0])) return;
+    const [a, b] = range;
+    const mine = strokes.slice(a, b).map((st) => st.map((p) => toData(size, p)));
+    if (scoreCharacter(mine, data.medians.slice(a, b)) >= PART_PASS) setNeat((all) => [...all, range]);
+  }, [strokes, data, size, neat]);
+  const isNeat = (i: number) => neat.some(([a, b]) => i >= a && i < b);
+  const scale = (size - 2 * PAD) / 1024;
 
   // 겹쳐 쓰기: 흐린 글자와 다음 획 그려 보이기
   useEffect(() => {
@@ -247,9 +283,16 @@ function WriteBox({
         onPointerUp={finish}
         onPointerCancel={finish}
       >
-        {[...strokes, ...(drawing ? [drawing] : [])].map((st, i) => (
-          <path key={i} d={pathOf(st)} fill="none" stroke="var(--fg)" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
-        ))}
+        {data && neat.length > 0 && (
+          <g transform={`translate(${PAD}, ${size - (124 * scale + PAD)}) scale(${scale}, ${-scale})`} className="practice-neat">
+            {neat.flatMap(([a, b]) => data.strokes.slice(a, b).map((d, k) => <path key={a + k} d={d} fill="var(--fg)" />))}
+          </g>
+        )}
+        {[...strokes, ...(drawing ? [drawing] : [])].map((st, i) =>
+          isNeat(i) ? null : (
+            <path key={i} d={pathOf(st)} fill="none" stroke="var(--fg)" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+          ),
+        )}
       </svg>
     </div>
   );
@@ -331,8 +374,8 @@ function useModePress(mode: StrokeMode, setMode: (m: StrokeMode) => void) {
 
 const HINT: Record<StrokeMode, string> = {
   order: "글자를 누르면 다시 그립니다. 꾹 누르면 쓰기 연습으로 바뀝니다.",
-  practice: "자유롭게 써 보고 [채점]을 누르십시오. 꾹 누르면 획순 보기로, 더 오래 누르면 겹쳐 쓰기로 바뀝니다.",
-  trace: "파랗게 그려지는 획을 따라 쓰고 [채점]을 누르십시오. 꾹 누르면 쓰기 연습으로 돌아갑니다.",
+  practice: "자유롭게 써 보고 [채점]을 누르십시오. 부수 하나를 다 쓰면 정자로 바뀝니다. 꾹 누르면 획순 보기로, 더 오래 누르면 겹쳐 쓰기로 바뀝니다.",
+  trace: "파랗게 그려지는 획을 따라 쓰고 [채점]을 누르십시오. 부수 하나를 다 쓰면 정자로 바뀝니다. 꾹 누르면 쓰기 연습으로 돌아갑니다.",
 };
 
 export const MODE_TITLE: Record<StrokeMode, string> = { order: "획순", practice: "쓰기 연습", trace: "겹쳐 쓰기" };
