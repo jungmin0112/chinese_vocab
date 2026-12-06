@@ -6,6 +6,7 @@ import { syllableCount } from "./pinyin";
 import { applyRating, markAsked, nextDueText, selectCards, todayKst, type Rng } from "./review";
 import { DIRECTION_SIDES, type CardRecord, type CardRef, type Direction, type Rating, type Side, type UnitFilter, type Word } from "./types";
 import { normalizeMeaning } from "./words";
+import { DEFAULT_SENSITIVITY, isMiss, noteEntries, NOTE_QUIZ_MAX, recordAnswer, type NoteSensitivity } from "./wrong-note";
 
 export const CHOICE_COUNT = 4; // 객관식 보기 최대 개수
 
@@ -43,6 +44,7 @@ export interface Session {
   results: QuizResult[];
   current: { correct: boolean; answer: string } | null; // 채점은 했고 평가는 아직 안 한 상태
   startedDate: string; // 이어풀기 만료 판단용 (한국 날짜)
+  kind?: "note"; // 오답노트 퀴즈. 없으면 일반 퀴즈
 }
 
 const squash = (text: string) => text.replace(/\s+/g, "");
@@ -204,6 +206,17 @@ export function newSession(
   return { session, words, asked: refs };
 }
 
+/**
+ * 오답노트 퀴즈 한 판 (17절). 노트의 카드를 오답 많은 순으로 최대 15개, 각자 틀린 방향으로 낸다.
+ * 하루 3회 제한에 세지 않으므로 출제 횟수를 올리지 않는다.
+ */
+export function newNoteSession(allWords: Word[], now: Date, rng: Rng = Math.random): Session | null {
+  const refs = noteEntries(allWords).slice(0, NOTE_QUIZ_MAX).map((e) => e.ref);
+  const questions = makeQuestions(refs, allWords, rng);
+  if (questions.length === 0) return null;
+  return { directions: [], questions, index: 0, results: [], current: null, startedDate: todayKst(now), kind: "note" };
+}
+
 export function currentQuestion(session: Session): Question {
   return session.questions[session.index];
 }
@@ -218,7 +231,8 @@ export function gradeCurrent(session: Session, answer: string): Session {
 }
 
 /**
- * 평가를 FSRS에 반영하고 다음 문제로 넘어간다. 오답은 항상 again.
+ * 평가를 FSRS와 오답노트에 반영하고 다음 문제로 넘어간다. 오답은 항상 again.
+ * 오답노트 퀴즈는 평가 버튼이 없다: 정답은 hard, 오답은 again.
  * 퀴즈 도중 단어가 지워졌으면 기록은 건너뛴다(saved = null).
  */
 export function rateCurrent(
@@ -226,17 +240,21 @@ export function rateCurrent(
   words: Word[],
   choice: Rating | "",
   now: Date,
+  sensitivity: NoteSensitivity = DEFAULT_SENSITIVITY,
 ): { session: Session; words: Word[]; saved: { ref: CardRef; rec: CardRecord } | null } {
   const current = session.current;
   if (!current) throw new Error("채점하지 않은 문제는 평가할 수 없어요");
   const question = currentQuestion(session);
-  const rating = pickRating(current.correct, choice);
+  const isNote = session.kind === "note";
+  const rating: Rating = isNote ? (current.correct ? "hard" : "again") : pickRating(current.correct, choice);
+  const miss = isNote ? !current.correct : isMiss(current.correct, rating, sensitivity);
   const word = words.find((w) => w.id === question.ref.wordId);
   let saved: { ref: CardRef; rec: CardRecord } | null = null;
   let nextWords = words;
   let nextDue = "-";
   if (word) {
-    const rec = applyRating(word.cards[question.ref.direction], rating, now);
+    const before = word.cards[question.ref.direction];
+    const rec = { ...applyRating(before, rating, now), note: recordAnswer(before.note, miss, now) };
     saved = { ref: question.ref, rec };
     nextWords = words.map((w) => (w.id === word.id ? { ...w, cards: { ...w.cards, [question.ref.direction]: rec } } : w));
     nextDue = nextDueText(rec, now);

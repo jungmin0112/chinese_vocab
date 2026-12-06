@@ -4,7 +4,7 @@
  */
 import type { AddWordResult, CardSave, Db } from "./db";
 import type { CardRecord, Direction, Unit, Word } from "./types";
-import { DIRECTIONS } from "./types";
+import { DIRECTIONS, EMPTY_NOTE } from "./types";
 import { cardFromJson, cardToJson, type FsrsCardJson } from "./fsrs";
 import { mergeMeanings } from "./words";
 
@@ -52,7 +52,7 @@ export function createFakeDb(): Db {
             DIRECTIONS.map((d) => {
               const r = w.cards[d];
               const card = r.card ? cardFromJson(r.card) : null;
-              return [d, { ...r, card, due: card ? card.due : null }];
+              return [d, { ...r, note: r.note ?? { ...EMPTY_NOTE }, card, due: card ? card.due : null }];
             }),
           ) as Record<Direction, CardRecord>,
         })),
@@ -66,7 +66,7 @@ export function createFakeDb(): Db {
       let added: string[];
       if (!word) {
         added = mergeMeanings([], meanings).meanings;
-        const empty: StoredRec = { card: null, askedCount: 0, askedDate: null, lastRating: null };
+        const empty: StoredRec = { card: null, askedCount: 0, askedDate: null, lastRating: null, note: { ...EMPTY_NOTE } };
         word = {
           id: uid(),
           hanzi,
@@ -147,6 +147,7 @@ export function createFakeDb(): Db {
             askedCount: rec.askedCount,
             askedDate: rec.askedDate,
             lastRating: rec.lastRating,
+            note: rec.note,
           };
         }
       }

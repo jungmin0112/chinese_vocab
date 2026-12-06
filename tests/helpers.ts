@@ -1,5 +1,5 @@
 import { applyRating } from "@/lib/review";
-import { CardState, DIRECTIONS, type CardRecord, type Direction, type Rating, type Word } from "@/lib/types";
+import { CardState, DIRECTIONS, EMPTY_NOTE, type CardRecord, type Direction, type Rating, type Word } from "@/lib/types";
 
 export const min = (n: number) => n * 60_000;
 export const hours = (n: number) => n * 3_600_000;
@@ -7,7 +7,7 @@ export const days = (n: number) => n * 86_400_000;
 export const at = (base: Date, ms: number) => new Date(base.getTime() + ms);
 
 export function emptyRec(): CardRecord {
-  return { card: null, due: null, askedCount: 0, askedDate: null, lastRating: null };
+  return { card: null, due: null, askedCount: 0, askedDate: null, lastRating: null, note: { ...EMPTY_NOTE } };
 }
 
 let seq = 0;

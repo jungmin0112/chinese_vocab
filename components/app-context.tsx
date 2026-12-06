@@ -6,7 +6,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { getDb } from "@/lib/db";
-import { isFinished, newSession, type Session } from "@/lib/quiz";
+import { isFinished, newNoteSession, newSession, type Session } from "@/lib/quiz";
 import { todayKst } from "@/lib/review";
 import { clearSession, loadSession, saveSession } from "@/lib/session-store";
 import type { Direction, Unit, Word } from "@/lib/types";
@@ -38,6 +38,8 @@ interface AppState {
   resumable: Session | null;
   setResumable: (session: Session | null) => void;
   startQuiz: (opts: { mode: "basic" | "new"; directions: Direction[]; candidates?: Word[] }) => Promise<boolean>;
+  /** 오답노트 퀴즈 (출제 횟수를 올리지 않아 저장할 것이 없다) */
+  startNoteQuiz: () => boolean;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -121,6 +123,16 @@ export function AppProvider({ userId, email, children }: { userId: string; email
     [words, setSession],
   );
 
+  const startNoteQuiz = useCallback(() => {
+    // 풀던 일반 퀴즈가 있으면 시작하지 않는다 (화면에서도 버튼을 막는다)
+    if (resumable || (sessionRef.current && !isFinished(sessionRef.current))) return false;
+    const made = newNoteSession(words, new Date());
+    if (!made) return false;
+    setResumable(null);
+    setSession(made);
+    return true;
+  }, [words, resumable, setSession]);
+
   return (
     <Ctx.Provider
       value={{
@@ -140,6 +152,7 @@ export function AppProvider({ userId, email, children }: { userId: string; email
         resumable,
         setResumable,
         startQuiz,
+        startNoteQuiz,
       }}
     >
       {error && (
