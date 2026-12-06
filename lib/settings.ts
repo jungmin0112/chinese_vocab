@@ -24,7 +24,16 @@ export interface Settings {
   writeRatio: number;
   /** 직접 쓰기로 낼 글자 하나의 최대 획수. WRITE_STROKES.max면 제한 없음 (12/6 정민: 획수 많은 글자는 서술형에 잘 안 나옴) */
   writeMaxStrokes: number;
+  /** 퀴즈 직접 쓰기: 정답 글자와 모양 유사도가 이 % 이상이면 정답 (12/7 정민: 퀴즈와 쓰기 연습 기준을 따로) */
+  quizWritePass: number;
+  /** 단어 카드 쓰기 연습: 부수(부분) 하나가 이 % 이상 닮으면 정자로 바꾼다 */
+  practicePartPass: number;
 }
+
+/** 손글씨 기준 % 슬라이더 범위 */
+export const WRITE_PASS = { min: 20, max: 90, step: 5 };
+export const DEFAULT_QUIZ_WRITE_PASS = 60;
+export const DEFAULT_PRACTICE_PART_PASS = 40;
 
 export type Theme = "light" | "dark" | "system";
 export const THEMES: Theme[] = ["light", "dark", "system"];
@@ -73,6 +82,8 @@ export const DEFAULT_SETTINGS: Settings = {
   exampleRatio: DEFAULT_EXAMPLE_RATIO,
   writeRatio: DEFAULT_WRITE_RATIO,
   writeMaxStrokes: WRITE_STROKES.max,
+  quizWritePass: DEFAULT_QUIZ_WRITE_PASS,
+  practicePartPass: DEFAULT_PRACTICE_PART_PASS,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -120,6 +131,8 @@ export function loadSettings(store = defaultStore()): Settings {
       exampleRatio: clampNumber(s.exampleRatio, RATIO.min, RATIO.max, DEFAULT_EXAMPLE_RATIO, RATIO.step),
       writeRatio: clampNumber(s.writeRatio, RATIO.min, RATIO.max, DEFAULT_WRITE_RATIO, RATIO.step),
       writeMaxStrokes: clampNumber(s.writeMaxStrokes, WRITE_STROKES.min, WRITE_STROKES.max, WRITE_STROKES.max, WRITE_STROKES.step),
+      quizWritePass: clampNumber(s.quizWritePass, WRITE_PASS.min, WRITE_PASS.max, DEFAULT_QUIZ_WRITE_PASS, WRITE_PASS.step),
+      practicePartPass: clampNumber(s.practicePartPass, WRITE_PASS.min, WRITE_PASS.max, DEFAULT_PRACTICE_PART_PASS, WRITE_PASS.step),
     };
   } catch {
     return DEFAULT_SETTINGS;
