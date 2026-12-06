@@ -24,6 +24,15 @@ function getWorker(): Worker {
     if (e.data.error) w.reject(new Error(e.data.error));
     else w.resolve((e.data.matches ?? []).map((m) => m.hanzi));
   };
+  // 워커 파일을 못 불러오거나 워커 안에서 오류가 나면 기다리는 요청을 모두 실패로 끝내고, 다음에 새 워커를 만든다
+  worker.onerror = (e) => {
+    e.preventDefault();
+    const err = new Error(e.message || "손글씨 인식기를 불러오지 못했습니다.");
+    for (const w of waiting.values()) w.reject(err);
+    waiting.clear();
+    worker?.terminate();
+    worker = null;
+  };
   return worker;
 }
 

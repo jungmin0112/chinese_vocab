@@ -126,3 +126,15 @@ describe("획수 제한 (20절)", () => {
     expect(loadSettings({ getItem: () => JSON.stringify({ writeMaxStrokes: 3 }), setItem() {} }).writeMaxStrokes).toBe(5);
   });
 });
+
+describe("예전 설정 옮기기", () => {
+  it("speechRate만 있으면 화면 배율로 바꾼다", async () => {
+    const { loadSettings, speechRateOf } = await import("@/lib/settings");
+    const load = (o: object) => loadSettings({ getItem: () => JSON.stringify(o), setItem() {} });
+    expect(load({ speechRate: 0.7 }).speechSpeed).toBe(1);
+    expect(load({ speechRate: 0.4 }).speechSpeed).toBe(0.5);
+    expect(load({ speechRate: 1.2 }).speechSpeed).toBe(2);
+    expect(speechRateOf(load({ speechRate: 0.55 }).speechSpeed)).toBeCloseTo(0.55, 1);
+    expect(load({ speechRate: 0.4, speechSpeed: 1.5 }).speechSpeed).toBe(1.5);
+  });
+});

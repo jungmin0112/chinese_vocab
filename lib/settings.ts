@@ -39,6 +39,12 @@ export function speechRateOf(speed: number): number {
   return s <= 1 ? 0.4 + (s - 0.5) * 0.6 : 0.7 + (s - 1) * 0.5;
 }
 
+/** 전에 저장한 실제 속도 speechRate(0.4~1.2, PR #32)를 화면 배율로 되돌린다. 없으면 undefined */
+function legacySpeed(rate: unknown): number | undefined {
+  if (typeof rate !== "number" || !Number.isFinite(rate)) return undefined;
+  return rate <= 0.7 ? 0.5 + (rate - 0.4) / 0.6 : 1 + (rate - 0.7) / 0.5;
+}
+
 /** 예문 빈칸·직접 쓰기 비율 (%) */
 export const RATIO = { min: 0, max: 100, step: 10 };
 export const DEFAULT_EXAMPLE_RATIO = 40; // 12/6 정민: 너무 자주 나오지 않게 40%
@@ -110,7 +116,7 @@ export function loadSettings(store = defaultStore()): Settings {
       theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme,
       haptics: typeof s.haptics === "boolean" ? s.haptics : DEFAULT_SETTINGS.haptics,
       fakeChoices: typeof s.fakeChoices === "boolean" ? s.fakeChoices : DEFAULT_SETTINGS.fakeChoices,
-      speechSpeed: clampNumber(s.speechSpeed, SPEECH_SPEED.min, SPEECH_SPEED.max, SPEECH_SPEED.default),
+      speechSpeed: clampNumber(s.speechSpeed ?? legacySpeed(s.speechRate), SPEECH_SPEED.min, SPEECH_SPEED.max, SPEECH_SPEED.default),
       exampleRatio: clampNumber(s.exampleRatio, RATIO.min, RATIO.max, DEFAULT_EXAMPLE_RATIO, RATIO.step),
       writeRatio: clampNumber(s.writeRatio, RATIO.min, RATIO.max, DEFAULT_WRITE_RATIO, RATIO.step),
       writeMaxStrokes: clampNumber(s.writeMaxStrokes, WRITE_STROKES.min, WRITE_STROKES.max, WRITE_STROKES.max, WRITE_STROKES.step),
