@@ -74,3 +74,59 @@ button.theme-tile.on { border-color: var(--accent); color: var(--accent); }
 .tp-split .tp-screen { padding: 8px 4px; }
 .haptic-test { margin-top: 14px; }
 .haptic-note { margin: 12px 0 0; }
+
+/* ===== 단어 카드 (설계문서 19절) ===== */
+button.hanzi-open {
+  display: inline; padding: 0; margin: 0; min-height: 0; border: 0; background: none; box-shadow: none;
+  color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+  text-decoration: underline dotted var(--line); text-underline-offset: 4px;
+}
+button.hanzi-open:active { transform: none; opacity: 0.6; }
+body.sheet-open { overflow: hidden; }
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: sheet-fade 0.18s ease-out;
+}
+.sheet-backdrop.closing { animation: sheet-fade 0.18s ease-in reverse forwards; }
+.sheet {
+  position: relative; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
+  background: var(--bg); color: var(--fg); border-radius: 20px 20px 0 0;
+  padding: 10px 20px calc(28px + env(safe-area-inset-bottom));
+  animation: sheet-up 0.22s ease-out;
+}
+.sheet-backdrop.closing .sheet { animation: sheet-up 0.18s ease-in reverse forwards; }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-handle { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
+button.sheet-close {
+  position: absolute; top: 10px; right: 12px; min-height: 0; width: 40px; height: 40px; padding: 0;
+  border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 20px;
+}
+.wc-head { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.wc-hanzi { font-size: 44px; font-weight: 700; line-height: 1.15; word-break: break-all; }
+.wc-pinyin { font-size: 20px; color: var(--accent); margin-top: 6px; }
+.wc-meaning { font-size: 17px; margin-top: 6px; }
+.wc-notice { margin-top: 12px; }
+button.speak-btn {
+  min-height: 0; width: 40px; height: 40px; padding: 0; flex: none; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--accent);
+}
+.speak-btn .icon { width: 22px; height: 22px; }
+.wc-section { margin-top: 28px; }
+.wc-section h3 { margin: 0 0 12px; font-size: 16px; }
+.stroke-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+button.stroke-box, .stroke-box {
+  width: 98px; height: 98px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface, #fafafa); box-shadow: none; display: flex; align-items: center; justify-content: center;
+  /* 칸 안의 가이드선 (米字格 대신 십자) */
+  background-image: linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line));
+  background-size: 100% 1px, 1px 100%; background-position: center; background-repeat: no-repeat;
+}
+.stroke-missing { font-size: 56px; font-weight: 700; }
+.wc-examples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.wc-examples li { border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 14px 16px; }
+.wc-ex-zh { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 20px; font-weight: 700; }
+.wc-ex-py { color: var(--accent); margin-top: 6px; font-size: 15px; }
+.wc-ex-ko { margin-top: 4px; font-size: 15px; }
+.example-fields { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }

@@ -19,6 +19,7 @@ export function makeWord(id: string, cards: Partial<Record<Direction, CardRecord
     hanzi: "字",
     pinyin: "zì",
     meanings,
+    examples: [],
     unitIds: [],
     createdAt: new Date(Date.UTC(2026, 0, 1) + seq++ * 1000).toISOString(),
     cards: all,
