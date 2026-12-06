@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-context";
 import LoadFailed from "@/components/load-failed";
@@ -16,12 +17,27 @@ export default function QuizPage() {
   const app = useApp();
   const { session, resumable, words, units, loaded, loadError, reload } = app;
 
-  if (session) {
+  // 오답노트 퀴즈는 오답노트 탭에서만 푼다
+  if (session?.kind === "note" && !isFinished(session)) {
+    return (
+      <>
+        <h1>퀴즈</h1>
+        <p>오답노트 퀴즈를 푸는 중입니다.</p>
+        <div className="btn-row">
+          <Link className="button primary" href="/notes">
+            오답노트로 가기
+          </Link>
+          <button onClick={() => app.setSession(null)}>그만두기</button>
+        </div>
+      </>
+    );
+  }
+  if (session && session.kind !== "note") {
     return isFinished(session) ? <QuizResults session={session} /> : <QuizRunner session={session} />;
   }
   if (!loaded) return <p className="muted">불러오는 중…</p>;
   if (loadError) return <LoadFailed onRetry={reload} />;
-  if (resumable) {
+  if (resumable && resumable.kind !== "note") {
     return (
       <>
         <h1>퀴즈</h1>

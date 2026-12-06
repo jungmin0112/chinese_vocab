@@ -23,12 +23,15 @@ export default function WordTable({
   empty,
   directions,
   actions,
+  cell,
 }: {
   words: Word[];
   now: Date;
   empty: string;
   directions: Direction[];
   actions?: (word: Word) => React.ReactNode;
+  /** 방향 칸을 다르게 그릴 때 (오답노트). 없으면 쿨 칸. */
+  cell?: (word: Word, direction: Direction) => React.ReactNode;
 }) {
   if (words.length === 0) return <p className="empty">{empty}</p>;
   return (
@@ -57,6 +60,7 @@ export default function WordTable({
                 <span className="word-pinyin">{w.pinyin}</span>
               </td>
               {directions.map((d) => {
+                if (cell) return <td key={d} className="wl-dir">{cell(w, d)}</td>;
                 const [main, sub] = splitCool(cooldownText(w.cards[d], now));
                 return (
                   <td key={d} className="wl-dir">
