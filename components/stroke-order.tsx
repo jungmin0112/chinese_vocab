@@ -254,6 +254,7 @@ function useModePress(mode: StrokeMode, setMode: (m: StrokeMode) => void) {
         setMode("order");
       }
     },
+    onPointerLeave: cancel, // 줄 밖으로 끌고 나가면 바꾸지 않는다
     onPointerCancel: cancel,
     onClickCapture: (e: React.MouseEvent) => {
       if (fired.current) {
