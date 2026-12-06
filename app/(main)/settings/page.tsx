@@ -2,7 +2,7 @@
 
 /**
  * 설정 (설계문서 17절). 주제별 묶음, 켜고 끄는 것은 스위치. 이 기기에 저장한다.
- * 위쪽 탭(옆으로 넘겨서도 바뀜, 12/6 정민): 디스플레이(화면 모드·햅틱) · 퀴즈(홈 퀴즈·오답노트 민감도) · 단어(단어 표·오답노트 표).
+ * 위쪽 탭(옆으로 넘겨서도 바뀜, 12/6 정민): 디스플레이(화면 모드·햅틱) · 퀴즈(홈 퀴즈·오답노트 민감도) · 단어(단어 표·오답노트 표·발음 읽기 속도).
  */
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -10,8 +10,9 @@ import DirectionSlots from "@/components/direction-slots";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
-import { THEMES, type Theme } from "@/lib/settings";
+import { SPEECH_RATE, THEMES, type Theme } from "@/lib/settings";
 import { canVibrate, HAPTIC } from "@/lib/haptics";
+import { speakChinese } from "@/lib/speech";
 
 type TabId = "display" | "quiz" | "words";
 const TABS: { id: TabId; label: string }[] = [
@@ -210,6 +211,29 @@ export default function SettingsPage() {
             <h2>오답노트 표</h2>
             <p className="settings-desc">오답노트 표에 보일 방향 칸입니다. 단어 표와 따로 고릅니다.</p>
             <DirectionToggles directions={settings.noteDirections} onChange={(noteDirections) => update({ noteDirections })} />
+          </section>
+          <section className="settings-group">
+            <h2>발음 읽기 속도</h2>
+            <p className="settings-desc">단어 카드의 🔊 버튼으로 읽어 줄 때의 속도입니다. 1.0배가 기기 기본 속도입니다.</p>
+            <div className="rate-row">
+              <input
+                type="range"
+                min={SPEECH_RATE.min}
+                max={SPEECH_RATE.max}
+                step={SPEECH_RATE.step}
+                value={settings.speechRate}
+                onChange={(e) => update({ speechRate: Math.round(Number(e.target.value) * 10) / 10 })}
+                aria-label="발음 읽기 속도"
+              />
+              <span className="rate-value">{settings.speechRate.toFixed(1)}배</span>
+            </div>
+            <div className="rate-ends muted small">
+              <span>느리게</span>
+              <span>빠르게</span>
+            </div>
+            <button className="rate-test" onClick={() => speakChinese("我喜欢学汉语。")}>
+              들어 보기
+            </button>
           </section>
         </>
       ),

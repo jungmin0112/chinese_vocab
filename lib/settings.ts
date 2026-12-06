@@ -16,10 +16,19 @@ export interface Settings {
   haptics: boolean;
   /** 단어장에 없는 가짜 보기 (병음 성조 바꾸기, 비슷한 한자로 바꾸기, 18절) */
   fakeChoices: boolean;
+  /** 발음 듣기 읽기 속도 (1이 기기 기본 속도, 19절) */
+  speechRate: number;
 }
 
 export type Theme = "light" | "dark" | "system";
 export const THEMES: Theme[] = ["light", "dark", "system"];
+
+/** 읽기 속도 범위 (12/6 정민: 너무 빨라 설정에서 조절) */
+export const SPEECH_RATE = { min: 0.4, max: 1.2, step: 0.1, default: 0.7 };
+export function clampRate(v: unknown): number {
+  const n = typeof v === "number" && Number.isFinite(v) ? v : SPEECH_RATE.default;
+  return Math.round(Math.min(SPEECH_RATE.max, Math.max(SPEECH_RATE.min, n)) * 10) / 10;
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   noteSensitivity: DEFAULT_SENSITIVITY,
@@ -28,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "light",
   haptics: true,
   fakeChoices: true,
+  speechRate: SPEECH_RATE.default,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -71,6 +81,7 @@ export function loadSettings(store = defaultStore()): Settings {
       theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme,
       haptics: typeof s.haptics === "boolean" ? s.haptics : DEFAULT_SETTINGS.haptics,
       fakeChoices: typeof s.fakeChoices === "boolean" ? s.fakeChoices : DEFAULT_SETTINGS.fakeChoices,
+      speechRate: clampRate(s.speechRate),
     };
   } catch {
     return DEFAULT_SETTINGS;
