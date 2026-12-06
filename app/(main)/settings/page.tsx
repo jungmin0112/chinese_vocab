@@ -164,6 +164,18 @@ export default function SettingsPage() {
             />
           </section>
           <section className="settings-group">
+            <h2>보기</h2>
+            <div className="setting-list">
+              <Switch
+                label="가짜 병음 보기"
+                desc="병음이 정답인 문제에 성조만 바꾼 보기를 섞습니다. 익숙한 단어일수록 많아집니다."
+                on={settings.fakeChoices}
+                onChange={(fakeChoices) => update({ fakeChoices })}
+              />
+            </div>
+            <p className="settings-desc">신규 단어는 0개, 학습 중 1개, 복습 단계 2개, 안정도 21일 이상이면 3개(보기 4개 중)입니다.</p>
+          </section>
+          <section className="settings-group">
             <h2>오답노트 민감도</h2>
             <p className="settings-desc">틀린 답과 넘긴 문제는 언제나 오답노트에 들어갑니다. 맞힌 뒤 고른 평가 중 어느 것을 오답으로 볼지 정합니다.</p>
             <div className="setting-list">

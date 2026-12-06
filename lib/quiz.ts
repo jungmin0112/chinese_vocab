@@ -2,9 +2,9 @@
  * 퀴즈: 단원 필터, 문제·보기 만들기, 채점, 한 판의 진행 (설계문서 5절, 13절). 순수 함수.
  * 영어 단어장 quiz.py를 카드(단어, 방향) 단위와 6방향 문제로 옮긴 것. 문제는 모두 객관식이다.
  */
-import { syllableCount } from "./pinyin";
+import { syllableCount, toneVariants } from "./pinyin";
 import { applyRating, markAsked, nextDueText, selectCards, todayKst, type Rng } from "./review";
-import { DIRECTION_SIDES, type CardRecord, type CardRef, type Direction, type Rating, type Side, type UnitFilter, type Word } from "./types";
+import { CardState, DIRECTION_SIDES, type CardRecord, type CardRef, type Direction, type Rating, type Side, type UnitFilter, type Word } from "./types";
 import { normalizeMeaning } from "./words";
 import { DEFAULT_SENSITIVITY, isMiss, noteEntries, NOTE_QUIZ_MAX, recordAnswer, type NoteSensitivity } from "./wrong-note";
 
@@ -112,13 +112,28 @@ function sideSize(word: Word, side: Side): number | null {
  * 1. 정답 성분이 정답과 겹치는 단어, 2. 문제 성분이 문제와 겹치는 단어(동음이의어 他/她 등)는 뺀다.
  * 병음은 음절 수, 간화자는 글자 수가 같은 것을 먼저 뽑는다. 오답이 하나도 없으면 null(출제하지 않음).
  */
+/**
+ * 가짜 보기 개수 (18절, 12/6 정민: 졸업에 가까울수록 늘린다). 지금은 병음이 정답인 방향에만 쓴다.
+ * 신규 0 → 학습 중·다시 학습 중 1 → 복습(안정도 21일 미만) 2 → 복습(21일 이상, "익숙한 카드") 3.
+ */
+export const MATURE_DAYS = 21;
+export function fakeCount(rec: CardRecord | undefined): number {
+  const card = rec?.card;
+  if (!card) return 0;
+  if (card.state !== CardState.Review) return 1;
+  return (card.stability ?? 0) >= MATURE_DAYS ? 3 : 2;
+}
+
 export function makeChoices(
   word: Word,
   direction: Direction,
   allWords: Word[],
   rng: Rng = Math.random,
+  fakes = 0,
 ): { correct: string; choices: string[] } | null {
   const [promptSide, answerSide] = DIRECTION_SIDES[direction];
+  // 가짜 보기는 병음이 정답일 때만 (간화자·뜻은 실제 단어만)
+  const fakeWanted = answerSide === "pinyin" ? Math.min(fakes, CHOICE_COUNT - 1) : 0;
   const promptKeys = new Set(sideKeys(word, promptSide));
   const used = new Set(sideKeys(word, answerSide));
   const overlaps = (keys: string[], set: Set<string>) => keys.some((k) => set.has(k));
@@ -126,27 +141,36 @@ export function makeChoices(
   const size = sideSize(word, answerSide);
   const same = shuffle(others.filter((w) => size !== null && sideSize(w, answerSide) === size), rng);
   const rest = shuffle(others.filter((w) => size === null || sideSize(w, answerSide) !== size), rng);
+  const correct = sideText(word, answerSide);
+  const fake = fakeWanted > 0 ? toneVariants(correct, CHOICE_COUNT - 1, rng) : [];
+  const realWanted = CHOICE_COUNT - 1 - Math.min(fakeWanted, fake.length);
   const wrong: string[] = [];
   for (const other of [...same, ...rest]) {
+    if (wrong.length >= realWanted) break;
     const keys = sideKeys(other, answerSide);
     if (overlaps(keys, used)) continue;
+    const text = sideText(other, answerSide);
+    if (fake.slice(0, fakeWanted).includes(text)) continue;
     keys.forEach((k) => used.add(k));
-    wrong.push(sideText(other, answerSide));
-    if (wrong.length === CHOICE_COUNT - 1) break;
+    wrong.push(text);
+  }
+  // 가짜로 남은 자리를 채운다 (실제 단어가 모자라면 가짜를 더 쓴다)
+  for (const f of fake) {
+    if (wrong.length >= CHOICE_COUNT - 1 || fakeWanted === 0) break;
+    if (!wrong.includes(f)) wrong.push(f);
   }
   if (wrong.length === 0) return null;
-  const correct = sideText(word, answerSide);
   return { correct, choices: shuffle([...wrong, correct], rng) };
 }
 
 /** 카드 목록으로 문제 목록을 만들어 섞는다. 보기를 만들 수 없는 카드는 뺀다. */
-export function makeQuestions(refs: CardRef[], allWords: Word[], rng: Rng = Math.random): Question[] {
+export function makeQuestions(refs: CardRef[], allWords: Word[], rng: Rng = Math.random, useFakes = false): Question[] {
   const byId = new Map(allWords.map((w) => [w.id, w]));
   const questions: Question[] = [];
   for (const ref of refs) {
     const word = byId.get(ref.wordId);
     if (!word) continue;
-    const made = makeChoices(word, ref.direction, allWords, rng);
+    const made = makeChoices(word, ref.direction, allWords, rng, useFakes ? fakeCount(word.cards[ref.direction]) : 0);
     if (!made) continue;
     const prompt = sideText(word, DIRECTION_SIDES[ref.direction][0]);
     questions.push({ type: "choice", ref, prompt, answers: [made.correct], correct: made.correct, choices: made.choices });
@@ -179,6 +203,8 @@ export interface NewSessionOptions {
   /** 출제 후보 단어 (필터·단원 퀴즈). 없으면 전체. 보기는 언제나 allWords에서 뽑는다. */
   candidates?: Word[];
   rng?: Rng;
+  /** 가짜 보기 (설정, 18절) */
+  fakes?: boolean;
 }
 
 /**
@@ -187,11 +213,11 @@ export interface NewSessionOptions {
  */
 export function newSession(
   allWords: Word[],
-  { mode, directions, now, candidates, rng = Math.random }: NewSessionOptions,
+  { mode, directions, now, candidates, rng = Math.random, fakes = false }: NewSessionOptions,
 ): { session: Session; words: Word[]; asked: CardRef[] } | null {
   const picked = selectCards(candidates ?? allWords, mode, directions, now, undefined, rng);
   // 보기를 만들 수 없는 카드(오답 보기가 하나도 없음)는 출제하지 않고, 출제 횟수도 올리지 않는다
-  const questions = makeQuestions(picked, allWords, rng);
+  const questions = makeQuestions(picked, allWords, rng, fakes);
   if (questions.length === 0) return null;
   const refs = picked.filter((r) => questions.some((q) => q.ref.wordId === r.wordId && q.ref.direction === r.direction));
   const words = markAsked(allWords, refs, now);
@@ -210,9 +236,9 @@ export function newSession(
  * 오답노트 퀴즈 한 판 (17절). 노트의 카드를 오답 많은 순으로 최대 15개, 각자 틀린 방향으로 낸다.
  * 하루 3회 제한에 세지 않으므로 출제 횟수를 올리지 않는다.
  */
-export function newNoteSession(allWords: Word[], now: Date, rng: Rng = Math.random): Session | null {
+export function newNoteSession(allWords: Word[], now: Date, rng: Rng = Math.random, fakes = false): Session | null {
   const refs = noteEntries(allWords).slice(0, NOTE_QUIZ_MAX).map((e) => e.ref);
-  const questions = makeQuestions(refs, allWords, rng);
+  const questions = makeQuestions(refs, allWords, rng, fakes);
   if (questions.length === 0) return null;
   return { directions: [], questions, index: 0, results: [], current: null, startedDate: todayKst(now), kind: "note" };
 }
