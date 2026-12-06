@@ -10,7 +10,6 @@ import { SAVE_FAILED, useApp } from "@/components/app-context";
 import LoadFailed from "@/components/load-failed";
 import QuizResults from "@/components/quiz-results";
 import QuizRunner from "@/components/quiz-runner";
-import DirectionShortcut from "@/components/direction-shortcut";
 import { useNow } from "@/components/use-now";
 import { useSettings } from "@/components/use-settings";
 import WordTable from "@/components/word-table";
@@ -116,7 +115,6 @@ export default function NotesPage() {
         <p className="muted small">
           {total === 0 ? "틀린 문제가 없습니다." : `${total}개 문제 (오답 많은 순)`}
         </p>
-        <DirectionShortcut target="note-table" />
         <button className={manage ? "on" : ""} onClick={() => setManage(!manage)}>
           관리
         </button>

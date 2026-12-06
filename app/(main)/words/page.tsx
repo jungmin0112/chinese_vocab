@@ -9,7 +9,6 @@ import { useNow } from "@/components/use-now";
 import { useUnitQuiz } from "@/components/use-unit-quiz";
 import { AddPanel, EditPanel } from "@/components/word-panels";
 import { RecommendedPanel } from "@/components/recommended-panel";
-import DirectionShortcut from "@/components/direction-shortcut";
 import { useTableDirections } from "@/components/table-view-picker";
 import WordTable from "@/components/word-table";
 import { exportAll, getDb } from "@/lib/db";
@@ -184,10 +183,7 @@ export default function WordsPage() {
         </div>
       )}
 
-      <div className="table-head">
-        <h2>전체 {keyword.trim() ? `(검색 ${shown.length}개)` : `(${words.length}개)`}</h2>
-        <DirectionShortcut target="table" />
-      </div>
+      <h2>전체 {keyword.trim() ? `(검색 ${shown.length}개)` : `(${words.length}개)`}</h2>
       {manage && editing && <EditPanel key={editing.id} word={editing} onClose={() => setEditingId(null)} />}
       <WordTable
         words={shown}

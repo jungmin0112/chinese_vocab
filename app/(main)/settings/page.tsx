@@ -3,7 +3,6 @@
 /**
  * 설정 (설계문서 17절). 주제별 묶음, 켜고 끄는 것은 스위치. 이 기기에 저장한다.
  * 묶음: 홈 퀴즈 방향 → 단어 표 방향 → 오답노트 표 방향 → 오답노트 민감도. 다크 모드·진동은 3단계.
- * 표 위의 "방향" 바로가기는 #table, #note-table로 온다.
  */
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
