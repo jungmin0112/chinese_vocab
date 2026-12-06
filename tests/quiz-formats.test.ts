@@ -45,10 +45,14 @@ describe("예문 빈칸 만들기", () => {
 
 describe("문제 형식 섞기", () => {
   it("비율 100%: 뜻→간화자는 예문 빈칸 + 한국어 해석, 병음→간화자는 예문 병음", () => {
+    const exs = WORD_EXAMPLES["旗袍"];
     const [m] = makeQuestions([ref("qipao", "meaning_hanzi")], WORDS, seeded(1), false, { example: 100, write: 0 });
-    expect(m.example).toEqual({ sentence: "这件＿＿很漂亮。", hint: WORD_EXAMPLES["旗袍"][0].ko });
+    const mi = exs.findIndex((e) => e.ko === m.example?.hint);
+    expect(mi).toBeGreaterThanOrEqual(0);
+    expect(m.example?.sentence).toBe(blankSentence(exs[mi].zh, "旗袍"));
+    expect(m.example?.sentence).toContain("＿＿");
     const [p] = makeQuestions([ref("qipao", "pinyin_hanzi")], WORDS, seeded(2), false, { example: 100, write: 0 });
-    expect(p.example?.hint).toBe(WORD_EXAMPLES["旗袍"][0].pinyin);
+    expect(exs.map((e) => e.pinyin)).toContain(p.example?.hint);
     expect(p.write).toBeUndefined();
   });
   it("복습 단계 카드는 예문 빈칸으로 내지 않는다", () => {
@@ -124,6 +128,19 @@ describe("획수 제한 (20절)", () => {
     expect(strokeLimitOf(21)).toBe(Infinity);
     expect(strokeLimitOf(12)).toBe(12);
     expect(loadSettings({ getItem: () => JSON.stringify({ writeMaxStrokes: 3 }), setItem() {} }).writeMaxStrokes).toBe(5);
+  });
+});
+
+describe("기본 예문 (단어당 3개)", () => {
+  it("102단어 모두 예문 3개, 서로 다르고 빈칸이 생긴다", () => {
+    const keys = Object.keys(WORD_EXAMPLES);
+    expect(keys).toHaveLength(102);
+    for (const k of keys) {
+      const exs = WORD_EXAMPLES[k];
+      expect(exs, k).toHaveLength(3);
+      expect(new Set(exs.map((e) => e.zh)).size, k).toBe(3);
+      for (const e of exs) expect(blankSentence(e.zh, k), `${k}: ${e.zh}`).toBeTruthy();
+    }
   });
 });
 
