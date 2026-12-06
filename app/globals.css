@@ -358,3 +358,63 @@ p.muted.small { margin: 0 0 8px; }
 /* 추천 단어 받기 (12/3): 관리 버튼 4개를 2줄로 두어 글자가 꺾이지 않게 */
 .manage-bar { display: grid; grid-template-columns: 1fr 1fr; }
 .manage-bar button { white-space: nowrap; }
+
+/* ===== 다크모드 (12/6 정민 결정: B 무채색 검정) =====
+   설정의 다크 스위치가 <html data-theme="dark">를 붙이면 적용된다.
+   포인트 색(초록·파랑·빨강·주황)은 그대로, 바탕·칸·글자·평가 색 칸만 바꾼다. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212;
+  --surface: #1e1e1e;
+  --fg: #ececec;
+  --muted: #9a9a9a;
+  --line: #3a3a3a;
+  --line-soft: #262626;
+  --dim: #777777;
+  --accent-dark: #1286c0;
+  --ok-dark: #3f9400;
+  --again-bg: #3a1d1d; --again-fg: #ff8585;
+  --hard-bg: #3a2c16;  --hard-fg: #ffb84d;
+  --good-bg: #1f3518;  --good-fg: #93e046;
+  --easy-bg: #14303f;  --easy-fg: #6fd0ff;
+}
+[data-theme="dark"] button, [data-theme="dark"] a.button { background: var(--bg); color: var(--fg); }
+[data-theme="dark"] button.on { background: var(--easy-bg); color: var(--easy-fg); }
+[data-theme="dark"] .link { color: var(--easy-fg); }
+[data-theme="dark"] input, [data-theme="dark"] textarea, [data-theme="dark"] select { background: var(--surface); color: var(--fg); border-color: var(--line); }
+[data-theme="dark"] input:focus { background: var(--surface); }
+[data-theme="dark"] .error { background: var(--again-bg); color: var(--again-fg); }
+[data-theme="dark"] .notice { background: var(--easy-bg); color: var(--easy-fg); }
+[data-theme="dark"] .tab { color: var(--dim); }
+[data-theme="dark"] .tab.active { color: var(--accent); }
+[data-theme="dark"] .tab.active .tab-icon { fill: var(--easy-bg); }
+[data-theme="dark"] .word-table th, [data-theme="dark"] .word-table td,
+[data-theme="dark"] .result-table th, [data-theme="dark"] .result-table td,
+[data-theme="dark"] .word-list th, [data-theme="dark"] .word-list td { border-bottom-color: var(--line-soft); }
+[data-theme="dark"] .word-table .c3, [data-theme="dark"] .word-list .wl-meta { border-right-color: var(--line-soft); }
+[data-theme="dark"] .word-table th, [data-theme="dark"] .result-table th, [data-theme="dark"] .word-list th { color: var(--dim); }
+[data-theme="dark"] .chip.include { background: var(--good-bg); color: var(--good-fg); }
+[data-theme="dark"] .chip.exclude { background: var(--again-bg); color: var(--again-fg); }
+[data-theme="dark"] .filter-panel, [data-theme="dark"] .panel { background: var(--surface); }
+[data-theme="dark"] .piece { background: var(--bg); color: var(--fg); }
+[data-theme="dark"] .slot { border-color: var(--line); }
+[data-theme="dark"] .slot .piece { background: var(--easy-bg); color: var(--easy-fg); }
+[data-theme="dark"] .slot.hover { background: var(--good-bg); }
+[data-theme="dark"] .slot-empty, [data-theme="dark"] .slots-arrow { color: var(--dim); stroke: var(--dim); }
+[data-theme="dark"] .choice.correct { background: var(--good-bg); color: var(--good-fg); }
+[data-theme="dark"] .choice.wrong { background: var(--again-bg); color: var(--again-fg); }
+[data-theme="dark"] .rate.again, [data-theme="dark"] .ng-text { color: var(--again-fg); }
+[data-theme="dark"] .rate.hard { color: var(--hard-fg); }
+[data-theme="dark"] .rate.good, [data-theme="dark"] .ok-text { color: var(--good-fg); }
+[data-theme="dark"] .rate.easy { color: var(--easy-fg); }
+[data-theme="dark"] .progress { background: var(--line); }
+[data-theme="dark"] .cool-box { background: var(--surface); color: var(--muted); }
+[data-theme="dark"] .cool-box.again { background: var(--again-bg); color: var(--again-fg); }
+[data-theme="dark"] .cool-box.hard { background: var(--hard-bg); color: var(--hard-fg); }
+[data-theme="dark"] .cool-box.good { background: var(--good-bg); color: var(--good-fg); }
+[data-theme="dark"] .cool-box.easy { background: var(--easy-bg); color: var(--easy-fg); }
+[data-theme="dark"] .cool.new { background: var(--surface); color: var(--muted); }
+[data-theme="dark"] .cool.again { background: var(--again-bg); color: var(--again-fg); }
+[data-theme="dark"] .cool.hard { background: var(--hard-bg); color: var(--hard-fg); }
+[data-theme="dark"] .cool.good { background: var(--good-bg); color: var(--good-fg); }
+[data-theme="dark"] .cool.easy { background: var(--easy-bg); color: var(--easy-fg); }
