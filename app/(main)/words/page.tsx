@@ -9,7 +9,7 @@ import { useNow } from "@/components/use-now";
 import { useUnitQuiz } from "@/components/use-unit-quiz";
 import { AddPanel, EditPanel } from "@/components/word-panels";
 import { RecommendedPanel } from "@/components/recommended-panel";
-import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
+import { useTableDirections } from "@/components/table-view-picker";
 import WordTable from "@/components/word-table";
 import { exportAll, getDb } from "@/lib/db";
 import { todayKst } from "@/lib/review";
@@ -29,7 +29,7 @@ export default function WordsPage() {
   const [newUnit, setNewUnit] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tableDirections, setTableDirections] = useTableDirections();
+  const [tableDirections] = useTableDirections();
 
   if (!loaded) return <p className="muted">불러오는 중…</p>;
   if (loadError) return <LoadFailed onRetry={reload} />;
@@ -110,12 +110,6 @@ export default function WordsPage() {
           <button onClick={() => setNewUnit("")}>+ 단원</button>
           <button onClick={() => setRecommending(true)}>추천 단어 받기</button>
           <button onClick={download}>내보내기</button>
-        </div>
-      )}
-      {manage && (
-        <div className="panel">
-          <p className="muted small">표에 보여 줄 방향 (여러 개 선택)</p>
-          <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
         </div>
       )}
       {manage && recommending && <RecommendedPanel onClose={() => setRecommending(false)} />}

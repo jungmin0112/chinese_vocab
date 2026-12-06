@@ -38,3 +38,5 @@ button.switch i {
 button.switch.on { background: var(--ok); }
 button.switch.on i { left: 25px; }
 .note-tip { margin: 10px 0 0; }
+
+.settings-group { scroll-margin-top: 12px; }

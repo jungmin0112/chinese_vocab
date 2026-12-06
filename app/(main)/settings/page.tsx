@@ -2,10 +2,14 @@
 
 /**
  * 설정 (설계문서 17절). 주제별 묶음, 켜고 끄는 것은 스위치. 이 기기에 저장한다.
- * 1단계(오답노트)에서는 오답노트 민감도만 둔다. 화면·방향·홈 방향, 다크 모드·진동은 다음 단계.
+ * 묶음: 홈 퀴즈 방향 → 단어 표 방향 → 오답노트 표 방향 → 오답노트 민감도. 다크 모드·진동은 3단계.
  */
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import DirectionSlots from "@/components/direction-slots";
+import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
+import { directionsOfSlots } from "@/lib/session-store";
 
 function Switch({ label, desc, on, onChange }: { label: string; desc?: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -24,7 +28,13 @@ function Switch({ label, desc, on, onChange }: { label: string; desc?: string; o
 export default function SettingsPage() {
   const router = useRouter();
   const [settings, update] = useSettings();
+  const [tableDirections, setTableDirections] = useTableDirections();
   const sens = settings.noteSensitivity;
+  // 바로가기로 왔으면 그 묶음으로 스크롤
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+  }, []);
   return (
     <>
       <div className="settings-head">
@@ -34,8 +44,30 @@ export default function SettingsPage() {
       </div>
       <h1>설정</h1>
 
-      <section className="settings-group">
-        <h2>오답노트</h2>
+      <section className="settings-group" id="home">
+        <h2>홈 퀴즈</h2>
+        <p className="muted small">홈 [기본 퀴즈]·[신규 단어 퀴즈]의 방향입니다. 빈칸은 랜덤입니다. 퀴즈 탭의 방향과는 따로 저장합니다.</p>
+        <DirectionSlots
+          slots={settings.homeSlots}
+          count={directionsOfSlots(settings.homeSlots).length}
+          onChange={(homeSlots) => update({ homeSlots })}
+        />
+      </section>
+
+      <section className="settings-group" id="table">
+        <h2>단어 표</h2>
+        <p className="muted small">단어 탭과 홈 "오늘의 단어" 표에 보일 방향 칸입니다. 여러 개 고를 수 있습니다.</p>
+        <DirectionToggles directions={tableDirections} onChange={setTableDirections} />
+      </section>
+
+      <section className="settings-group" id="note-table">
+        <h2>오답노트 표</h2>
+        <p className="muted small">오답노트 표에 보일 방향 칸입니다. 단어 표와 따로 고릅니다.</p>
+        <DirectionToggles directions={settings.noteDirections} onChange={(noteDirections) => update({ noteDirections })} />
+      </section>
+
+      <section className="settings-group" id="note">
+        <h2>오답노트 민감도</h2>
         <p className="muted small">틀린 답과 넘긴 문제는 언제나 오답노트에 들어갑니다. 맞힌 뒤 고른 평가 중 어느 것을 오답으로 볼지 정합니다.</p>
         <div className="setting-list">
           <Switch

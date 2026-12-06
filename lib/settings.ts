@@ -1,19 +1,25 @@
 /**
  * 설정 (설계문서 17절). 이 기기의 localStorage `settings`에 JSON 하나로 둔다. 못 쓰면 기본값.
  */
-import { DIRECTIONS, type Direction } from "./types";
+import { DIRECTIONS, type Direction, type Side } from "./types";
 import { DEFAULT_SENSITIVITY, type NoteSensitivity } from "./wrong-note";
 
 export interface Settings {
   noteSensitivity: NoteSensitivity;
   /** 오답노트 표에 칸을 보여 줄 방향 */
   noteDirections: Direction[];
+  /** 홈 [기본 퀴즈]·[신규 단어 퀴즈]의 방향 칸. 빈칸은 랜덤 (둘 다 비면 6방향 섞기) */
+  homeSlots: { from: Side | null; to: Side | null };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   noteSensitivity: DEFAULT_SENSITIVITY,
   noteDirections: [...DIRECTIONS],
+  homeSlots: { from: null, to: null },
 };
+
+const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
+const side = (v: unknown): Side | null => (SIDES.includes(v as Side) ? (v as Side) : null);
 
 const KEY = "settings";
 
@@ -45,6 +51,11 @@ export function loadSettings(store = defaultStore()): Settings {
       noteDirections: Array.isArray(s.noteDirections)
         ? DIRECTIONS.filter((d) => s.noteDirections.includes(d))
         : DEFAULT_SETTINGS.noteDirections,
+      homeSlots: (() => {
+        const from = side(s.homeSlots?.from);
+        const to = side(s.homeSlots?.to);
+        return from && from === to ? { from: null, to: null } : { from, to };
+      })(),
     };
   } catch {
     return DEFAULT_SETTINGS;
