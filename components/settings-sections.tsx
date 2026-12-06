@@ -373,23 +373,22 @@ function AboutBody() {
         </div>
       </section>
       <section className="settings-group">
-        <h2>오픈소스 라이선스</h2>
-        <p className="settings-desc">이 앱은 아래 외부 구성 요소를 각 라이선스 조건에 따라 사용합니다. 라이선스 이름을 누르면 원문을 볼 수 있습니다.</p>
-        <ul className="credit-list">
+        <div className="credits">
+          <p className="credits-title">오픈소스 라이선스</p>
+          <p>이 앱은 아래 외부 구성 요소를 각 라이선스 조건에 따라 사용합니다. 라이선스 이름을 누르면 원문을 볼 수 있습니다.</p>
           {CREDITS.map((c) => (
-            <li key={c.name}>
-              <a className="credit-name" href={c.source} target="_blank" rel="noreferrer">
+            <p key={c.name}>
+              <a href={c.source} target="_blank" rel="noreferrer">
                 {c.name}
-              </a>
-              <span className="credit-use">{c.use}</span>
-              <span className="muted small">{c.copyright}</span>
-              <a className="credit-license small" href={c.licenseUrl} target="_blank" rel="noreferrer">
+              </a>{" "}
+              · {c.use}. {c.copyright.replace(/\.$/, "")}.{" "}
+              <a href={c.licenseUrl} target="_blank" rel="noreferrer">
                 {c.license}
               </a>
-              {c.note && <span className="muted small">{c.note}</span>}
-            </li>
+              {c.note && <>. {c.note}</>}
+            </p>
           ))}
-        </ul>
+        </div>
       </section>
     </>
   );

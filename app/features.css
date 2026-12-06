@@ -45,12 +45,10 @@ a.set-row + a.set-row::before { content: ""; position: absolute; top: 0; left: 7
 .set-sub { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set-group-last { margin-top: 30px; }
 .about-list a.setting-row { text-decoration: none; color: var(--fg); }
-.credit-list { list-style: none; margin: 0; padding: 0; border: 2px solid var(--line); border-radius: 18px; overflow: hidden; }
-.credit-list li { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
-.credit-list li + li { border-top: 2px solid var(--line); }
-a.credit-name { font-weight: 700; font-size: 16px; color: var(--fg); }
-.credit-use { font-size: 14px; }
-a.credit-license { color: var(--accent); align-self: flex-start; }
+.credits { color: var(--muted); font-size: 12px; line-height: 1.6; text-align: left; }
+.credits p { margin: 0 0 10px; word-break: keep-all; overflow-wrap: anywhere; }
+.credits .credits-title { font-weight: 700; margin-bottom: 6px; }
+.credits a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 .set-icon { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; }
 .set-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .settings-group { margin: 0 0 36px; }
