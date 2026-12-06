@@ -47,6 +47,7 @@ export function createFakeDb(): Db {
         units: s.units.map(({ id, name }) => ({ id, name })),
         words: s.words.map((w) => ({
           ...w,
+          examples: w.examples ?? [],
           unitIds: s.units.filter((u) => s.links.some((l) => l.unitId === u.id && l.wordId === w.id)).map((u) => u.id),
           cards: Object.fromEntries(
             DIRECTIONS.map((d) => {
@@ -72,6 +73,7 @@ export function createFakeDb(): Db {
           hanzi,
           pinyin,
           meanings: added,
+          examples: [],
           createdAt: stamp(),
           cards: Object.fromEntries(DIRECTIONS.map((d) => [d, { ...empty }])) as Record<Direction, StoredRec>,
         };

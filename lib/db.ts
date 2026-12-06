@@ -4,7 +4,7 @@
  */
 import { cardFromJson, cardToJson, type FsrsCardJson } from "./fsrs";
 import { createClient } from "./supabase/client";
-import { DIRECTIONS, EMPTY_NOTE, type CardRecord, type Direction, type Rating, type Unit, type Word } from "./types";
+import { DIRECTIONS, EMPTY_NOTE, type CardRecord, type Direction, type Example, type Rating, type Unit, type Word } from "./types";
 import { mergeMeanings } from "./words";
 import { createFakeDb } from "./db-fake";
 import { FAKE_MODE } from "./fake-mode";
@@ -33,7 +33,7 @@ export interface CardSave {
 export interface Db {
   loadAll(): Promise<{ words: Word[]; units: Unit[] }>;
   addWord(hanzi: string, pinyin: string, meanings: string[], unitIds: string[]): Promise<AddWordResult>;
-  updateWord(id: string, fields: { hanzi: string; pinyin: string; meanings: string[] }): Promise<void>;
+  updateWord(id: string, fields: { hanzi: string; pinyin: string; meanings: string[]; examples?: Example[] }): Promise<void>;
   deleteWord(id: string): Promise<void>;
   setWordUnits(wordId: string, unitIds: string[]): Promise<void>;
   createUnit(name: string): Promise<Unit>;
@@ -114,15 +114,28 @@ function fail(error: { message: string; code?: string } | null): void {
 
 function createSupabaseDb(): Db {
   const sb = createClient();
+  type WordRow = { id: string; hanzi: string; pinyin: string; meanings: string[]; examples?: Example[] | null; created_at: string };
+  const wordsQuery = (cols: string) => (a: number, b: number) =>
+    sb.from("words").select(cols).order("created_at").order("id").range(a, b) as unknown as PromiseLike<{
+      data: WordRow[] | null;
+      error: { message: string } | null;
+    }>;
+  /** examples 칸(19절 마이그레이션)이 아직 없으면 그 칸 없이 다시 읽는다. */
+  async function loadWords(): Promise<WordRow[]> {
+    try {
+      return await fetchAll<WordRow>(wordsQuery("id, hanzi, pinyin, meanings, examples, created_at"));
+    } catch (err) {
+      if (!(err instanceof DbError) || !err.message.includes("examples")) throw err;
+      return fetchAll<WordRow>(wordsQuery("id, hanzi, pinyin, meanings, created_at"));
+    }
+  }
   return {
     async loadAll() {
       const [units, words, links, cards] = await Promise.all([
         fetchAll<{ id: string; name: string }>((a, b) =>
           sb.from("units").select("id, name").order("created_at").order("id").range(a, b),
         ),
-        fetchAll<{ id: string; hanzi: string; pinyin: string; meanings: string[]; created_at: string }>((a, b) =>
-          sb.from("words").select("id, hanzi, pinyin, meanings, created_at").order("created_at").order("id").range(a, b),
-        ),
+        loadWords(),
         fetchAll<{ unit_id: string; word_id: string }>((a, b) =>
           sb.from("unit_words").select("unit_id, word_id").order("unit_id").order("word_id").range(a, b),
         ),
@@ -164,6 +177,7 @@ function createSupabaseDb(): Db {
           hanzi: w.hanzi,
           pinyin: w.pinyin,
           meanings: w.meanings,
+          examples: Array.isArray(w.examples) ? w.examples : [],
           createdAt: w.created_at,
           unitIds: (unitIds.get(w.id) ?? []).sort((a, b) => (unitOrder.get(a) ?? 0) - (unitOrder.get(b) ?? 0)),
           cards: cardMap.get(w.id) ?? emptyCards(),
@@ -246,6 +260,7 @@ export function exportAll(words: Word[], units: Unit[], now = new Date()) {
       hanzi: w.hanzi,
       pinyin: w.pinyin,
       meanings: w.meanings,
+      examples: w.examples,
       unit_ids: w.unitIds,
       cards: Object.fromEntries(
         DIRECTIONS.map((d) => {

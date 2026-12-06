@@ -68,11 +68,20 @@ export interface CardRecord {
   note: WrongNote;
 }
 
+/** 예문 (설계문서 19절). 병음은 성조 기호, 문장 부호 포함. */
+export interface Example {
+  zh: string;
+  pinyin: string;
+  ko: string;
+}
+
 export interface Word {
   id: string;
   hanzi: string;
   pinyin: string;
   meanings: string[];
+  /** 사용자가 직접 넣은 예문. 비면 교과서 단어는 기본 예문을 보여 준다. */
+  examples: Example[];
   unitIds: string[];
   createdAt: string; // ISO 시각. 단어 표는 등록순
   cards: Record<Direction, CardRecord>;

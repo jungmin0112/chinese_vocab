@@ -22,6 +22,15 @@ export function TrashIcon() {
   );
 }
 
+export function SpeakerIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 9.5h4l5-4v13l-5-4H4z" />
+      <path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" />
+    </svg>
+  );
+}
+
 /** 성분 아이콘: 간화자(字), 한글 뜻(가), 한어병음(A). 정민이 준 참고 사진(가 A あ 文 아이콘)처럼 굵은 고딕 글자. 테두리 있는 네모 안에 그린다. */
 export function SideIcon({ side }: { side: Side }) {
   return (

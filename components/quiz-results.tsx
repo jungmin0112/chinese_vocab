@@ -5,7 +5,9 @@
  * `간화자 | 뜻·병음 | 결과 칸` — 방향 열은 두지 않는다.
  * 결과 칸은 둥근 네모에 정답/오답과 다음 복습 두 줄, 이번 평가 색.
  */
+import { useState } from "react";
 import { useApp } from "@/components/app-context";
+import WordCard, { type CardWord } from "@/components/word-card";
 import { summarize, type Session } from "@/lib/quiz";
 
 /** "2026-12-04" → "12/04", "2026-12-02 (오늘)" → "오늘", 나머지("5분 뒤", "지금", "-")는 그대로. */
@@ -16,10 +18,12 @@ export function shortDue(text: string): string {
 }
 
 export default function QuizResults({ session }: { session: Session }) {
-  const { setSession } = useApp();
+  const { setSession, words } = useApp();
+  const [open, setOpen] = useState<CardWord | null>(null);
   const sum = summarize(session.results);
   return (
     <>
+      {open && <WordCard word={open} onClose={() => setOpen(null)} />}
       <h1>결과</h1>
       <p>
         {sum.total}문제 중 <b>{sum.correct}</b>개 정답
@@ -37,7 +41,13 @@ export default function QuizResults({ session }: { session: Session }) {
             {session.results.map((r, i) => (
               <tr key={i}>
                 <td className="wl-hz">
-                  <span className="hanzi">{r.hanzi}</span>
+                  <button
+                    type="button"
+                    className="hanzi hanzi-open"
+                    onClick={() => setOpen(words.find((w) => w.id === r.ref.wordId) ?? r)}
+                  >
+                    {r.hanzi}
+                  </button>
                 </td>
                 <td className="wl-meta">
                   <span className="word-meaning">{r.meanings.join(", ")}</span>

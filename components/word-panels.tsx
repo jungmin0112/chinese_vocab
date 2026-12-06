@@ -5,8 +5,9 @@ import { useState } from "react";
 import { errorText, useApp } from "@/components/app-context";
 import UnitToggles from "@/components/unit-toggles";
 import { getDb } from "@/lib/db";
-import { normalizePinyin } from "@/lib/pinyin";
-import type { Word } from "@/lib/types";
+import { normalizePinyin, sentencePinyin } from "@/lib/pinyin";
+import type { Example, Word } from "@/lib/types";
+import { WORD_EXAMPLES } from "@/lib/word-examples";
 import { cleanMeanings, isValidHanzi, normalizeHanzi, parseBulkInput, parseMeanings } from "@/lib/words";
 
 export function AddPanel({ onClose }: { onClose: () => void }) {
@@ -89,11 +90,31 @@ export function EditPanel({ word, onClose }: { word: Word; onClose: () => void }
   const [pinyin, setPinyin] = useState(word.pinyin);
   const [meanings, setMeanings] = useState(word.meanings.join(", "));
   const [unitIds, setUnitIds] = useState<string[]>(word.unitIds);
+  const [examples, setExamples] = useState<Example[]>(() =>
+    [0, 1].map((i) => word.examples[i] ?? { zh: "", pinyin: "", ko: "" }),
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const builtIn = (WORD_EXAMPLES[word.hanzi] ?? []).length > 0;
+
+  function setExample(i: number, key: keyof Example, value: string) {
+    setExamples((list) => list.map((ex, j) => (j === i ? { ...ex, [key]: value } : ex)));
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const ex: Example[] = [];
+    for (const item of examples) {
+      const zh = item.zh.trim();
+      const py = item.pinyin.trim();
+      const ko = item.ko.trim();
+      if (!zh && !py && !ko) continue;
+      if (!zh) {
+        setError("예문의 중국어 문장을 입력해 주십시오.");
+        return;
+      }
+      ex.push({ zh, pinyin: py ? sentencePinyin(py) : "", ko });
+    }
     if (!isValidHanzi(hanzi)) {
       setError(`[${hanzi}] 간화자에 한자가 없거나 다른 글자가 섞여 있어요.`);
       return;
@@ -108,7 +129,9 @@ export function EditPanel({ word, onClose }: { word: Word; onClose: () => void }
       setError("뜻을 하나 이상 입력해 주세요.");
       return;
     }
-    const fields = { hanzi: normalizeHanzi(hanzi), pinyin: p.value, meanings: m };
+    const exChanged = JSON.stringify(ex) !== JSON.stringify(word.examples);
+    // 예문이 바뀌었을 때만 보낸다 (예문 칸이 없는 DB에서도 다른 수정은 되게)
+    const fields = { hanzi: normalizeHanzi(hanzi), pinyin: p.value, meanings: m, ...(exChanged ? { examples: ex } : {}) };
     const ordered = units.map((u) => u.id).filter((id) => unitIds.includes(id));
     setBusy(true);
     try {
@@ -136,6 +159,23 @@ export function EditPanel({ word, onClose }: { word: Word; onClose: () => void }
       <input value={meanings} onChange={(e) => setMeanings(e.target.value)} />
       <label>단원</label>
       <UnitToggles units={units} selected={unitIds} onChange={setUnitIds} />
+      <label>예문 (선택)</label>
+      <p className="muted small">
+        {builtIn ? "비워 두면 기본 예문을 보여 줍니다. " : ""}병음은 숫자 성조로 입력해도 됩니다.
+      </p>
+      {examples.map((item, i) => (
+        <div key={i} className="example-fields">
+          <input value={item.zh} onChange={(e) => setExample(i, "zh", e.target.value)} placeholder={`예문 ${i + 1} 중국어`} />
+          <input
+            value={item.pinyin}
+            onChange={(e) => setExample(i, "pinyin", e.target.value)}
+            placeholder="병음 (예: wo3 xi3 huan5 ...)"
+            autoCapitalize="off"
+            autoComplete="off"
+          />
+          <input value={item.ko} onChange={(e) => setExample(i, "ko", e.target.value)} placeholder="한국어 뜻" />
+        </div>
+      ))}
       {error && <div className="error">{error}</div>}
       <div className="btn-row">
         <button type="submit" className="primary" disabled={busy}>

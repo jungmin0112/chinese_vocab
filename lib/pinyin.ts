@@ -159,3 +159,20 @@ export function toneVariants(pinyin: string, count: number, rng: () => number = 
   }
   return pool.slice(0, count);
 }
+
+/**
+ * 문장 병음 (예문용). 숫자 성조를 성조 기호로 바꾸고, 문장 부호와 띄어쓰기는 그대로 둔다.
+ * 예: "ni3 hao3, wo3 shi4 xue2 sheng5." → "nǐ hǎo, wǒ shì xué sheng."
+ */
+export function sentencePinyin(text: string): string {
+  return text
+    .trim()
+    .split(/\s+/)
+    .map((token) => {
+      const m = token.match(/^([^\p{L}\d]*)([\p{L}\d]+)([^\p{L}\d]*)$/u);
+      if (!m) return token;
+      const parsed = parseSyllable(m[2]);
+      return m[1] + (parsed ? markSyllable(parsed.base, parsed.tone) : m[2]) + m[3];
+    })
+    .join(" ");
+}

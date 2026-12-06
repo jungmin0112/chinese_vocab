@@ -6,8 +6,11 @@
  * 칸은 둥근 네모에 쿨 문구(가능 / 1/3, 3일 뒤 / 12/04 …) 두 줄, 그 방향 카드의 마지막 평가 색.
  * 간화자·뜻 칸은 고정하고 방향 칸이 많으면 옆으로 밀어서 본다.
  * [단어 관리]의 수정·삭제 아이콘은 간화자 아래에 둔다.
+ * 간화자를 누르면 단어 카드(19절)가 열린다.
  */
+import { useState } from "react";
 import { DirectionIcon } from "@/components/icons";
+import WordCard from "@/components/word-card";
 import { cooldownText } from "@/lib/review";
 import type { Direction, Word } from "@/lib/types";
 
@@ -33,9 +36,12 @@ export default function WordTable({
   /** 방향 칸을 다르게 그릴 때 (오답노트). 없으면 쿨 칸. */
   cell?: (word: Word, direction: Direction) => React.ReactNode;
 }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = words.find((w) => w.id === openId);
   if (words.length === 0) return <p className="empty">{empty}</p>;
   return (
     <div className="table-wrap word-list-wrap">
+      {open && <WordCard word={open} onClose={() => setOpenId(null)} />}
       <table className="word-list">
         <thead>
           <tr>
@@ -52,7 +58,9 @@ export default function WordTable({
           {words.map((w) => (
             <tr key={w.id}>
               <td className="wl-hz">
-                <span className="hanzi">{w.hanzi}</span>
+                <button type="button" className="hanzi hanzi-open" onClick={() => setOpenId(w.id)}>
+                  {w.hanzi}
+                </button>
                 {actions && <div className="row-actions">{actions(w)}</div>}
               </td>
               <td className="wl-meta">
