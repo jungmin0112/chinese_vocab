@@ -167,8 +167,8 @@ export default function SettingsPage() {
             <h2>보기</h2>
             <div className="setting-list">
               <Switch
-                label="가짜 병음 보기"
-                desc="병음이 정답인 문제에 성조만 바꾼 보기를 섞습니다. 익숙한 단어일수록 많아집니다."
+                label="가짜 보기"
+                desc="병음이 정답이면 성조만 바꾼 병음을, 간화자가 정답이면 글자 하나를 모양이 비슷한 한자로 바꾼 보기를 섞습니다. 익숙한 단어일수록 많아집니다."
                 on={settings.fakeChoices}
                 onChange={(fakeChoices) => update({ fakeChoices })}
               />

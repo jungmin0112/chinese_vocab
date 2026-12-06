@@ -14,7 +14,7 @@ export interface Settings {
   theme: Theme;
   /** 정답·오답 진동 */
   haptics: boolean;
-  /** 단어장에 없는 가짜 보기 (병음 성조 바꾸기, 18절) */
+  /** 단어장에 없는 가짜 보기 (병음 성조 바꾸기, 비슷한 한자로 바꾸기, 18절) */
   fakeChoices: boolean;
 }
 

@@ -2,6 +2,7 @@
  * 퀴즈: 단원 필터, 문제·보기 만들기, 채점, 한 판의 진행 (설계문서 5절, 13절). 순수 함수.
  * 영어 단어장 quiz.py를 카드(단어, 방향) 단위와 6방향 문제로 옮긴 것. 문제는 모두 객관식이다.
  */
+import { hanziVariants } from "./hanzi-fakes";
 import { syllableCount, toneVariants } from "./pinyin";
 import { applyRating, markAsked, nextDueText, selectCards, todayKst, type Rng } from "./review";
 import { CardState, DIRECTION_SIDES, type CardRecord, type CardRef, type Direction, type Rating, type Side, type UnitFilter, type Word } from "./types";
@@ -113,7 +114,7 @@ function sideSize(word: Word, side: Side): number | null {
  * 병음은 음절 수, 간화자는 글자 수가 같은 것을 먼저 뽑는다. 오답이 하나도 없으면 null(출제하지 않음).
  */
 /**
- * 가짜 보기 개수 (18절, 12/6 정민: 졸업에 가까울수록 늘린다). 지금은 병음이 정답인 방향에만 쓴다.
+ * 가짜 보기 개수 (18절, 12/6 정민: 졸업에 가까울수록 늘린다). 병음·간화자가 정답인 방향에 쓴다(뜻은 실제 단어만).
  * 신규 0 → 학습 중·다시 학습 중 1 → 복습(안정도 21일 미만) 2 → 복습(21일 이상, "익숙한 카드") 3.
  */
 export const MATURE_DAYS = 21;
@@ -132,8 +133,8 @@ export function makeChoices(
   fakes = 0,
 ): { correct: string; choices: string[] } | null {
   const [promptSide, answerSide] = DIRECTION_SIDES[direction];
-  // 가짜 보기는 병음이 정답일 때만 (간화자·뜻은 실제 단어만)
-  const fakeWanted = answerSide === "pinyin" ? Math.min(fakes, CHOICE_COUNT - 1) : 0;
+  // 가짜 보기는 병음(성조 바꾸기)·간화자(비슷한 글자로 바꾸기)가 정답일 때만. 뜻은 실제 단어만.
+  const fakeWanted = answerSide === "meaning" ? 0 : Math.min(fakes, CHOICE_COUNT - 1);
   const promptKeys = new Set(sideKeys(word, promptSide));
   const used = new Set(sideKeys(word, answerSide));
   const overlaps = (keys: string[], set: Set<string>) => keys.some((k) => set.has(k));
@@ -142,7 +143,13 @@ export function makeChoices(
   const same = shuffle(others.filter((w) => size !== null && sideSize(w, answerSide) === size), rng);
   const rest = shuffle(others.filter((w) => size === null || sideSize(w, answerSide) !== size), rng);
   const correct = sideText(word, answerSide);
-  const fake = fakeWanted > 0 ? toneVariants(correct, CHOICE_COUNT - 1, rng) : [];
+  // 가짜 간화자가 등록된 다른 단어와 같으면 답이 둘이 될 수 있어 뺀다
+  const fake =
+    fakeWanted === 0
+      ? []
+      : answerSide === "pinyin"
+        ? toneVariants(correct, CHOICE_COUNT - 1, rng)
+        : hanziVariants(correct, CHOICE_COUNT - 1, rng, allWords.map((w) => w.hanzi));
   const realWanted = CHOICE_COUNT - 1 - Math.min(fakeWanted, fake.length);
   const wrong: string[] = [];
   for (const other of [...same, ...rest]) {
