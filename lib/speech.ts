@@ -7,50 +7,59 @@ function synth(): SpeechSynthesis | null {
   return typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
 }
 
-/** 중국어(보통화) 음성. zh-CN을 먼저, 없으면 다른 zh 음성. */
+function normLang(lang: string): string {
+  return lang.toLowerCase().replace(/_/g, "-");
+}
+
+/** 중국어(보통화) 음성. zh-CN·cmn을 먼저, 없으면 다른 zh 음성(광둥어 제외). */
 export function chineseVoice(): SpeechSynthesisVoice | null {
   const voices = synth()?.getVoices() ?? [];
-  const zh = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("zh"));
+  const zh = voices.filter((v) => /^(zh|cmn)\b/.test(normLang(v.lang)));
   return (
-    zh.find((v) => /zh-cn|cmn/i.test(v.lang.replace("_", "-"))) ??
-    zh.find((v) => !/hk|yue/i.test(v.lang)) ??
+    zh.find((v) => /^(zh-cn|zh-hans|cmn)/.test(normLang(v.lang))) ??
+    zh.find((v) => !/hk|yue/.test(normLang(v.lang))) ??
     zh[0] ??
     null
   );
 }
 
-/** 음성 목록은 늦게 채워지는 기기가 있어 잠깐 기다린다. */
-export function waitForVoices(timeout = 1500): Promise<SpeechSynthesisVoice[]> {
+/** 음성 목록은 늦게 채워지는 기기가 있어 카드를 열 때 미리 불러 둔다. */
+export function warmVoices(): void {
   const s = synth();
-  if (!s) return Promise.resolve([]);
-  const now = s.getVoices();
-  if (now.length > 0) return Promise.resolve(now);
-  return new Promise((resolve) => {
-    const done = () => {
-      s.removeEventListener("voiceschanged", done);
-      resolve(s.getVoices());
-    };
-    s.addEventListener("voiceschanged", done);
-    setTimeout(done, timeout);
-  });
+  if (!s) return;
+  s.getVoices();
+  s.addEventListener("voiceschanged", () => s.getVoices(), { once: true });
 }
 
-export type SpeakResult = "ok" | "no-speech" | "no-voice";
+/** ok: 읽기 시작, unknown: 시작 신호가 없었음(기기에 따라 신호를 안 보냄), 나머지는 실패 */
+export type SpeakResult = "ok" | "unknown" | "no-speech" | "blocked" | "failed";
 
-/** 중국어로 읽는다. 문장 안의 ~ 같은 기호는 읽지 않게 뺀다. */
-export async function speakChinese(text: string): Promise<SpeakResult> {
+/**
+ * 중국어로 읽는다. 문장 안의 ~ 같은 기호는 읽지 않게 뺀다.
+ * 음성 목록에 중국어 음성이 안 보여도(삼성 인터넷 등은 목록이 비기도 함) lang을 zh-CN으로 주어 기기 엔진이 고르게 한다.
+ * 버튼을 누른 그 순간에 바로 speak해야 막히지 않으므로 기다리지 않는다.
+ */
+export function speakChinese(text: string): Promise<SpeakResult> {
   const s = synth();
-  if (!s) return "no-speech";
-  await waitForVoices();
+  if (!s) return Promise.resolve("no-speech");
   const voice = chineseVoice();
-  if (!voice) return "no-voice";
-  s.cancel();
+  if (s.speaking || s.pending) s.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[~～]/g, ""));
-  u.voice = voice;
-  u.lang = voice.lang;
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang ?? "zh-CN";
   u.rate = 0.85;
-  s.speak(u);
-  return "ok";
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (r: SpeakResult) => {
+      if (done) return;
+      done = true;
+      resolve(r);
+    };
+    u.onstart = () => finish("ok");
+    u.onerror = (e) => finish(e.error === "not-allowed" ? "blocked" : e.error === "interrupted" || e.error === "canceled" ? "ok" : "failed");
+    setTimeout(() => finish("unknown"), 3000);
+    s.speak(u);
+  });
 }
 
 export function stopSpeaking(): void {

@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { SpeakerIcon } from "@/components/icons";
 import StrokeOrder from "@/components/stroke-order";
-import { speakChinese, stopSpeaking, type SpeakResult } from "@/lib/speech";
+import { speakChinese, stopSpeaking, warmVoices, type SpeakResult } from "@/lib/speech";
 import type { Example } from "@/lib/types";
 import { examplesOf } from "@/lib/word-examples";
 
@@ -18,10 +18,11 @@ export interface CardWord {
   examples?: Example[];
 }
 
-const SPEAK_NOTICE: Record<Exclude<SpeakResult, "ok">, string> = {
-  "no-speech": "이 브라우저는 음성 읽기를 지원하지 않습니다.",
-  "no-voice":
-    "이 기기에 중국어 음성이 없습니다. 기기 설정의 텍스트 음성 변환(TTS)에서 중국어(중국) 음성을 내려받은 뒤 다시 눌러 주십시오.",
+const SPEAK_NOTICE: Partial<Record<SpeakResult, string>> = {
+  "no-speech": "이 브라우저는 음성 읽기를 지원하지 않습니다. Chrome에서 열어 주십시오.",
+  blocked: "브라우저가 음성 재생을 막았습니다. 버튼을 한 번 더 눌러 주십시오.",
+  failed:
+    "중국어 음성을 재생하지 못했습니다. 기기 설정의 텍스트 음성 변환(TTS)에 중국어(중국 본토) 음성이 설치되어 있는지 확인해 주십시오.",
 };
 
 function SpeakButton({ text, label, onResult }: { text: string; label: string; onResult: (r: SpeakResult) => void }) {
@@ -36,7 +37,7 @@ export default function WordCard({ word, onClose }: { word: CardWord; onClose: (
   const [notice, setNotice] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const examples = examplesOf(word);
-  const onResult = (r: SpeakResult) => setNotice(r === "ok" ? null : SPEAK_NOTICE[r]);
+  const onResult = (r: SpeakResult) => setNotice(SPEAK_NOTICE[r] ?? null);
 
   function close() {
     stopSpeaking();
@@ -47,6 +48,7 @@ export default function WordCard({ word, onClose }: { word: CardWord; onClose: (
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
+    warmVoices();
     document.body.classList.add("sheet-open");
     return () => {
       window.removeEventListener("keydown", onKey);
