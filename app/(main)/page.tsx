@@ -8,14 +8,14 @@ import QuizStatus, { quizCounts } from "@/components/quiz-status";
 import { useNow } from "@/components/use-now";
 import WordTable from "@/components/word-table";
 import { askedToday, isDue, todayKst } from "@/lib/review";
-import { DIRECTIONS, type Direction, type Word } from "@/lib/types";
+import type { Direction, Word } from "@/lib/types";
 import LoadFailed from "@/components/load-failed";
-import { loadTableDirections } from "@/lib/session-store";
+import { directionsOfSlots, loadTableDirections } from "@/lib/session-store";
+import { slotsSummary } from "@/components/direction-slots";
+import { useSettings } from "@/components/use-settings";
 import LogoutButton from "./logout-button";
 import DeleteAccountButton from "./delete-account-button";
 
-// 홈 퀴즈는 6방향 섞기 (12/2 정민 결정). 퀴즈 탭의 방향 선택과는 따로다.
-const HOME_DIRECTIONS: Direction[] = [...DIRECTIONS];
 
 /**
  * 오늘의 단어: 단어 탭에서 고른 방향 중 하나라도 카드가 신규가 아니고,
@@ -40,11 +40,14 @@ export default function Home() {
   // 오늘의 단어 칸은 단어 탭에서 고른 방향을 그대로 쓴다 (12/2 정민)
   const [tableDirections, setTableDirections] = useState<Direction[]>(["pinyin_meaning"]);
   useEffect(() => setTableDirections(loadTableDirections()), []);
-  const counts = quizCounts(words, HOME_DIRECTIONS, now);
+  // 홈 퀴즈 방향은 설정에서 고른다 (기본 6방향 섞기). 퀴즈 탭의 방향 선택과는 따로다.
+  const [settings] = useSettings();
+  const homeDirections = directionsOfSlots(settings.homeSlots);
+  const counts = quizCounts(words, homeDirections, now);
 
   async function start(mode: "basic" | "new") {
     setBusy(true);
-    const ok = await startQuiz({ mode, directions: HOME_DIRECTIONS });
+    const ok = await startQuiz({ mode, directions: homeDirections });
     setBusy(false);
     if (ok) router.push("/quiz");
   }
@@ -58,7 +61,7 @@ export default function Home() {
         <LoadFailed onRetry={reload} />
       ) : (
         <>
-          <p className="muted small">6방향 섞기 · 전체 단어</p>
+          <p className="muted small">{slotsSummary(settings.homeSlots, homeDirections.length)} · 전체 단어</p>
           <QuizStatus counts={counts} />
           <div className="btn-row">
             <button className="primary" disabled={busy || counts.total === 0} onClick={() => start("basic")}>

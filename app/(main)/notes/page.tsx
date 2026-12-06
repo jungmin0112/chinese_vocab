@@ -10,7 +10,7 @@ import { SAVE_FAILED, useApp } from "@/components/app-context";
 import LoadFailed from "@/components/load-failed";
 import QuizResults from "@/components/quiz-results";
 import QuizRunner from "@/components/quiz-runner";
-import DirectionToggles from "@/components/table-view-picker";
+import DirectionShortcut from "@/components/direction-shortcut";
 import { useNow } from "@/components/use-now";
 import { useSettings } from "@/components/use-settings";
 import WordTable from "@/components/word-table";
@@ -23,7 +23,7 @@ export default function NotesPage() {
   const app = useApp();
   const { session, resumable, words, setWords, loaded, loadError, reload, setError } = app;
   const now = useNow();
-  const [settings, updateSettings] = useSettings();
+  const [settings] = useSettings();
   const [manage, setManage] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -116,17 +116,12 @@ export default function NotesPage() {
         <p className="muted small">
           {total === 0 ? "틀린 문제가 없습니다." : `${total}개 문제 (오답 많은 순)`}
         </p>
+        <DirectionShortcut target="note-table" />
         <button className={manage ? "on" : ""} onClick={() => setManage(!manage)}>
           관리
         </button>
       </div>
-      {manage && (
-        <div className="panel">
-          <p className="muted small">표에 보여 줄 방향 (여러 개 선택)</p>
-          <DirectionToggles directions={directions} onChange={(d) => updateSettings({ noteDirections: d })} />
-          <p className="muted small note-tip">흔들리는 칸을 누르면 오답노트에서 뺍니다.</p>
-        </div>
-      )}
+      {manage && <p className="muted small note-tip">흔들리는 칸을 누르면 오답노트에서 뺍니다.</p>}
       <WordTable
         words={shown}
         now={now}
