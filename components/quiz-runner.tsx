@@ -7,6 +7,7 @@ import { saveCard } from "@/lib/db";
 import { currentQuestion, DIRECTION_LABELS, gradeCurrent, rateCurrent, type Session } from "@/lib/quiz";
 import { ratingDot } from "@/lib/review";
 import { loadSettings } from "@/lib/settings";
+import { HAPTIC, vibrate } from "@/lib/haptics";
 import { DIRECTION_SIDES, type Rating } from "@/lib/types";
 
 const RATINGS: { value: Rating; label: string }[] = [
@@ -28,7 +29,9 @@ export default function QuizRunner({ session }: { session: Session }) {
 
   function submit(answer: string) {
     if (graded) return;
-    setSession(gradeCurrent(session, answer));
+    const next = gradeCurrent(session, answer);
+    vibrate(next.current?.correct ? HAPTIC.correct : HAPTIC.wrong);
+    setSession(next);
   }
 
   async function rate(choice: Rating | "") {

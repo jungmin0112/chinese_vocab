@@ -10,12 +10,21 @@ export interface Settings {
   noteDirections: Direction[];
   /** 홈 [기본 퀴즈]·[신규 단어 퀴즈]의 방향 칸. 빈칸은 랜덤 (둘 다 비면 6방향 섞기) */
   homeSlots: { from: Side | null; to: Side | null };
+  /** 화면 모드. system은 기기(갤럭시) 설정을 따른다 */
+  theme: Theme;
+  /** 정답·오답 진동 */
+  haptics: boolean;
 }
+
+export type Theme = "light" | "dark" | "system";
+export const THEMES: Theme[] = ["light", "dark", "system"];
 
 export const DEFAULT_SETTINGS: Settings = {
   noteSensitivity: DEFAULT_SENSITIVITY,
   noteDirections: [...DIRECTIONS],
   homeSlots: { from: null, to: null },
+  theme: "light",
+  haptics: true,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -56,6 +65,8 @@ export function loadSettings(store = defaultStore()): Settings {
         const to = side(s.homeSlots?.to);
         return from && from === to ? { from: null, to: null } : { from, to };
       })(),
+      theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme,
+      haptics: typeof s.haptics === "boolean" ? s.haptics : DEFAULT_SETTINGS.haptics,
     };
   } catch {
     return DEFAULT_SETTINGS;

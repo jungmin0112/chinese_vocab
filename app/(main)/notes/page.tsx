@@ -14,6 +14,7 @@ import { useNow } from "@/components/use-now";
 import { useSettings } from "@/components/use-settings";
 import WordTable from "@/components/word-table";
 import { saveCard } from "@/lib/db";
+import { HAPTIC, vibrate } from "@/lib/haptics";
 import { dropDeleted, isFinished } from "@/lib/quiz";
 import type { Direction, Word } from "@/lib/types";
 import { noteEntries, noteWords, NOTE_QUIZ_MAX, removeFromNote } from "@/lib/wrong-note";
@@ -100,6 +101,7 @@ export default function NotesPage() {
         disabled={busy}
         onClick={() => {
           setLeaving(key);
+          vibrate(HAPTIC.remove);
           setTimeout(() => remove(word, direction).finally(() => setLeaving(null)), 220);
         }}
       >
