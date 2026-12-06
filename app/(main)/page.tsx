@@ -13,8 +13,6 @@ import LoadFailed from "@/components/load-failed";
 import { directionsOfSlots, loadTableDirections } from "@/lib/session-store";
 import { slotsSummary } from "@/components/direction-slots";
 import { useSettings } from "@/components/use-settings";
-import LogoutButton from "./logout-button";
-import DeleteAccountButton from "./delete-account-button";
 
 
 /**
@@ -83,11 +81,6 @@ export default function Home() {
           />
         </>
       )}
-      <div className="bottom account-actions">
-        <LogoutButton />
-        <Link href="/reset-password" className="button">비밀번호 바꾸기</Link>
-        <DeleteAccountButton />
-      </div>
     </>
   );
 }

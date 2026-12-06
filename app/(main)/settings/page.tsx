@@ -6,6 +6,9 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { vibrate } from "@/lib/haptics";
 import { useApp } from "@/components/app-context";
 import { GROUPS, SECTIONS, SectionIcon } from "@/components/settings-sections";
 import { useTableDirections } from "@/components/table-view-picker";
@@ -14,8 +17,22 @@ import { useSettings } from "@/components/use-settings";
 export default function SettingsPage() {
   const router = useRouter();
   const { email } = useApp();
-  const [settings] = useSettings();
-  const [tableDirections] = useTableDirections();
+  const [settings, setSettings] = useSettings();
+  const [tableDirections, setTableDirections] = useTableDirections();
+  // 설정 초기화: 한 번 누르면 확인 문구, 4초 안에 한 번 더 누르면 처음 값으로 되돌린다.
+  const [reset, setReset] = useState<"idle" | "armed" | "done">("idle");
+  useEffect(() => {
+    if (reset === "idle") return;
+    const t = setTimeout(() => setReset("idle"), 4000);
+    return () => clearTimeout(t);
+  }, [reset]);
+  const onReset = () => {
+    if (reset !== "armed") return setReset("armed");
+    setSettings({ ...DEFAULT_SETTINGS });
+    setTableDirections(["pinyin_meaning"]);
+    vibrate(40);
+    setReset("done");
+  };
   return (
     <>
       <div className="settings-head">
@@ -54,6 +71,21 @@ export default function SettingsPage() {
 
       <section className="set-group set-group-last">
         <div className="set-list">
+          <button type="button" className="set-row" onClick={onReset}>
+            <span className="set-icon" style={{ background: "#8e8e93" }} aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4" /></svg>
+            </span>
+            <span className="set-text">
+              <span>설정 초기화</span>
+              <span className={reset === "armed" ? "set-sub warn" : "set-sub"} aria-live="polite">
+                {reset === "armed"
+                  ? "한 번 더 누르면 처음 값으로 되돌립니다."
+                  : reset === "done"
+                    ? "설정을 처음 값으로 되돌렸습니다."
+                    : "단어와 학습 기록은 지우지 않습니다."}
+              </span>
+            </span>
+          </button>
           <Link href="/settings/about" className="set-row">
             <SectionIcon id="about" />
             <span className="set-text">
