@@ -254,3 +254,21 @@ button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size:
 .try-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .try-hanzi { font-size: 22px; }
 .write-try .practice-bar { margin-top: 10px; }
+
+/* 쓰기 칸 줄: 한 화면 두 칸, 옆으로 밀어 칸마다 멈춤, 양옆 흐리게 (12/7) */
+.cell-strip { position: relative; margin: 0 auto; }
+.cell-strip.still { display: flex; justify-content: center; }
+.cell-scroller {
+  display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.cell-scroller::-webkit-scrollbar { display: none; }
+.cell-snap { flex: none; scroll-snap-align: start; }
+button.cell-fade {
+  position: absolute; top: 0; bottom: 0; z-index: 2; margin: 0; padding: 0; min-height: 0; border: none; border-radius: 0; box-shadow: none;
+  background: transparent; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+button.cell-fade[hidden] { display: none; }
+button.cell-fade.left { left: 0; -webkit-mask-image: linear-gradient(to right, #000 40%, transparent); mask-image: linear-gradient(to right, #000 40%, transparent); }
+button.cell-fade.right { right: 0; -webkit-mask-image: linear-gradient(to left, #000 40%, transparent); mask-image: linear-gradient(to left, #000 40%, transparent); }
+button.cell-fade:active { transform: none; }
