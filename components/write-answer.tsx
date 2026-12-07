@@ -1,19 +1,19 @@
 "use client";
 
 /**
- * 간화자 직접 쓰기 답 (설계문서 20절). 글자 수만큼 칸을 가로로(최대 4개) 두고, [확인]을 누르면
+ * 간화자 직접 쓰기 답 (설계문서 20절). 글자 수만큼 칸을 가로로(최대 4개, 한 화면 두 칸, 옆으로 밀어 넘김) 두고, [확인]을 누르면
  * 칸마다 정답 글자와 모양 유사도(%)를 재서
  * 모든 글자가 설정의 퀴즈 정답 기준(기본 60%) 이상이면 맞힌 것으로 본다(12/7 정민). 쓴 글씨는 정답 글자의 자리·크기에 맞춰 비교한다.
  * 획 자료를 못 읽은 글자만 예전처럼 인식 결과 상위 3개로 판정한다. 인식된 글자는 화면에 보여 주기만 한다.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import WritePad from "@/components/write-pad";
-import { WRITE_GAP, writeBoxSize } from "@/lib/write-box";
+import { writeBoxSize } from "@/lib/write-box";
+import CellStrip from "@/components/cell-strip";
 import { bestGuess, matchesTarget, recognize, warmRecognizer, type Stroke } from "@/lib/handwriting";
 import { loadSettings } from "@/lib/settings";
 import { handSimilarity } from "@/lib/stroke-data";
 
-const GAP = WRITE_GAP;
 
 export default function WriteAnswer({
   chars,
@@ -74,8 +74,10 @@ export default function WriteAnswer({
 
   return (
     <div className="write-answer" ref={wrap}>
-      <div className="write-row" style={{ gap: GAP }}>
-        {chars.map((c, i) => (
+      <CellStrip
+        count={chars.length}
+        size={size}
+        cell={(i) => (
           <div key={i} className="write-cell" style={{ width: size }}>
             <WritePad
               size={size}
@@ -95,8 +97,8 @@ export default function WriteAnswer({
               </button>
             )}
           </div>
-        ))}
-      </div>
+        )}
+      />
       {failed && <div className="error">글씨 인식을 불러오지 못했습니다. 다시 눌러 주십시오.</div>}
       {graded ? (
         <p className="write-guess muted">

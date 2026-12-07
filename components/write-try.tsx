@@ -8,7 +8,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useApp } from "@/components/app-context";
 import StrokeStage, { strokeChars } from "@/components/stroke-order";
 import WritePad from "@/components/write-pad";
-import { WRITE_GAP, writeBoxSize } from "@/lib/write-box";
+import { writeBoxSize } from "@/lib/write-box";
+import CellStrip from "@/components/cell-strip";
 import { loadSettings } from "@/lib/settings";
 import { handSimilarity } from "@/lib/stroke-data";
 import { RECOMMENDED_WORDS } from "@/lib/recommended-words";
@@ -55,7 +56,6 @@ function TryHead({ sample, onNext }: { sample: Sample; onNext: () => void }) {
   );
 }
 
-const GAP = WRITE_GAP;
 
 /** 퀴즈 직접 쓰기와 같은 칸·같은 판정으로 써 본다 */
 export function QuizWriteTry() {
@@ -94,8 +94,10 @@ export function QuizWriteTry() {
       {sample ? <TryHead sample={sample} onNext={next} /> : <p className="muted small">써 볼 단어가 없습니다.</p>}
       {sample && (
         <>
-          <div className="write-row" style={{ gap: GAP }}>
-            {chars.map((c, i) => (
+          <CellStrip
+            count={chars.length}
+            size={size}
+            cell={(i) => (
               <div key={`${sample.hanzi}-${i}`} className="write-cell" style={{ width: size }}>
                 <WritePad
                   size={size}
@@ -108,8 +110,8 @@ export function QuizWriteTry() {
                 />
                 <span className="practice-result">{result ? (result.sims[i] === null ? "–" : `${result.sims[i]}%`) : " "}</span>
               </div>
-            ))}
-          </div>
+            )}
+          />
           <div className="practice-bar">
             <span className="small">
               {result && known.length > 0 && `${correct ? "정답" : "오답"} (기준 ${result.pass}%)`}
