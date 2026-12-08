@@ -354,3 +354,5 @@ h1.board-post-title { color: var(--fg); font-size: 24px; margin: 14px 0 6px; wor
 .md hr { border: none; border-top: 2px solid var(--line); margin: 14px 0; }
 .md a { color: var(--accent); }
 .settings-head a.link { text-decoration: none; display: inline-block; font-family: var(--round); }
+.board-avatar.locked { width: 44px; height: 44px; background: var(--line); color: var(--muted); }
+.board-avatar.locked .board-lock { width: 20px; height: 20px; }

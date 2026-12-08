@@ -136,7 +136,8 @@ drop policy if exists board_comments_delete on public.board_comments;
 create policy board_comments_delete on public.board_comments for delete to authenticated
   using (user_id = auth.uid() or public.is_app_admin());
 
--- 목록: 볼 수 없는 비공개 글도 자물쇠로 보이도록 제목·본문을 비워서 돌려준다.
+-- 목록: 볼 수 없는 비공개 글도 자물쇠로 보이도록, 글쓴이·말머리·제목·본문을 비워서 돌려준다.
+-- 볼 수 있는 글은 검색을 위해 본문 전체를 돌려준다(미리보기는 화면에서 자른다).
 create or replace function public.board_list()
 returns table (
   id uuid, user_id uuid, author_tag text, category text, is_private boolean, status text,
@@ -149,15 +150,15 @@ set search_path = ''
 as $$
   with me as (select auth.uid() as uid, public.is_app_admin() as admin)
   select p.id,
-         p.user_id,
-         p.author_tag,
-         p.category,
+         case when v.ok then p.user_id else null end,
+         case when v.ok then p.author_tag else '' end,
+         case when v.ok then p.category else 'etc' end,
          p.is_private,
          p.status,
          case when v.ok then p.title else '' end,
-         case when v.ok then left(p.body, 300) else '' end,
+         case when v.ok then p.body else '' end,
          p.created_at,
-         p.edited_at,
+         case when v.ok then p.edited_at else null end,
          case when v.ok then (select count(*)::int from public.board_comments c where c.post_id = p.id) else 0 end,
          not v.ok
   from public.board_posts p

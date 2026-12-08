@@ -117,7 +117,8 @@ export function getBoardDb(): BoardDb {
 
 interface PostRow {
   id: string;
-  user_id: string;
+  /** 남의 비공개 글이면 null */
+  user_id: string | null;
   author_tag: string;
   category: Category;
   is_private: boolean;
@@ -131,7 +132,7 @@ interface PostRow {
 }
 const postFromRow = (r: PostRow): Post => ({
   id: r.id,
-  userId: r.user_id,
+  userId: r.user_id ?? "",
   authorTag: r.author_tag,
   category: r.category,
   isPrivate: r.is_private,
@@ -251,6 +252,8 @@ function createFakeBoardDb(): BoardDb {
     const locked = p.isPrivate && p.userId !== me && !admin();
     return {
       ...p,
+      userId: locked ? "" : p.userId,
+      authorTag: locked ? "" : p.authorTag,
       title: locked ? "" : p.title,
       body: locked ? "" : p.body,
       commentCount: locked ? 0 : s.comments.filter((c) => c.postId === p.id).length,

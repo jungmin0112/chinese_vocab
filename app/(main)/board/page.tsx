@@ -74,7 +74,13 @@ export default function BoardPage() {
         {shown.map((p) => {
           const inner = (
             <>
-              <BoardAvatar userId={p.userId} tag={p.authorTag} />
+              {p.locked ? (
+                <span className="board-avatar locked" aria-hidden="true">
+                  <LockIcon />
+                </span>
+              ) : (
+                <BoardAvatar userId={p.userId} tag={p.authorTag} />
+              )}
               <span className="board-item-text">
                 {p.locked ? (
                   <span className="board-item-title muted">
@@ -87,7 +93,7 @@ export default function BoardPage() {
                       {p.isPrivate && <LockIcon />}
                       <span className="board-title-text">{p.title}</span>
                     </span>
-                    <span className="board-item-preview">{plainPreview(p.body)}</span>
+                    <span className="board-item-preview">{plainPreview(p.body.slice(0, 400))}</span>
                   </>
                 )}
                 <span className="board-item-meta">
