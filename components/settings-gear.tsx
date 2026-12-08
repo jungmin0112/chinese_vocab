@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { useApp } from "@/components/app-context";
 import { isFinished } from "@/lib/quiz";
 
-/** 우상단 톱니바퀴: 설정 화면으로. 설정 화면과 문제를 푸는 중에는 숨긴다. */
+/** 우상단 톱니바퀴: 설정 화면으로. 설정·게시판 화면과 문제를 푸는 중에는 숨긴다. */
 export default function SettingsGear() {
   const path = usePathname();
   const { session } = useApp();
-  if (path.startsWith("/settings")) return null;
+  if (path.startsWith("/settings") || path.startsWith("/board")) return null;
   const solving = session && !isFinished(session) && (path.startsWith("/quiz") || path.startsWith("/notes"));
   if (solving) return null;
   return (

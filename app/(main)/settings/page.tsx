@@ -86,6 +86,15 @@ export default function SettingsPage() {
               </span>
             </span>
           </button>
+          <Link href="/board" className="set-row">
+            <span className="set-icon" style={{ background: "#8e8e93" }} aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 5h14v10H10l-4 4v-4H5z" /><path d="M9 9h6M9 12h4" /></svg>
+            </span>
+            <span className="set-text">
+              <span>기능 수정 및 제안 요청</span>
+              <span className="set-sub">버그 제보 · 기능 제안 게시판</span>
+            </span>
+          </Link>
           <Link href="/settings/about" className="set-row">
             <SectionIcon id="about" />
             <span className="set-text">
