@@ -3,6 +3,7 @@ import { FAKE_MODE, FAKE_USER } from "@/lib/fake-mode";
 import { AppProvider } from "@/components/app-context";
 import SettingsGear from "@/components/settings-gear";
 import TabBar from "@/components/tab-bar";
+import ProfileGate from "@/components/profile-gate";
 import "../features.css";
 
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
@@ -19,6 +20,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
         {children}
       </main>
       <TabBar />
+      <ProfileGate />
     </AppProvider>
   );
 }

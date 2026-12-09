@@ -6,7 +6,7 @@ import { SAVE_FAILED, useApp } from "@/components/app-context";
 import { saveCard } from "@/lib/db";
 import { WordCardBody } from "@/components/word-card";
 import WriteAnswer from "@/components/write-answer";
-import { currentQuestion, DIRECTION_LABELS, gradeCurrent, gradeWritten, rateCurrent, writeChars, type Session } from "@/lib/quiz";
+import { currentQuestion, DIRECTION_LABELS, gradeCurrent, gradeWritten, isFinished, rateCurrent, writeChars, type Session } from "@/lib/quiz";
 import { ratingDot } from "@/lib/review";
 import { loadSettings } from "@/lib/settings";
 import { HAPTIC, vibrate } from "@/lib/haptics";
@@ -20,7 +20,7 @@ const RATINGS: { value: Rating; label: string }[] = [
 ];
 
 export default function QuizRunner({ session }: { session: Session }) {
-  const { words, setWords, setSession, setError } = useApp();
+  const { words, setWords, setSession, setError, recordStudy } = useApp();
   const [saving, setSaving] = useState(false);
   const [retry, setRetry] = useState<Rating | "" | null>(null);
   const question = currentQuestion(session);
@@ -61,6 +61,8 @@ export default function QuizRunner({ session }: { session: Session }) {
     setSaving(false);
     setRetry(null);
     setError(null);
+    // 학습 기록(21절): 한 문제씩 더하고, 마지막 문제면 끝까지 푼 판으로 센다
+    recordStudy(!!graded?.correct, isFinished(next.session));
     setWords(next.words);
     setSession(next.session);
   }

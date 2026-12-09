@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import BoardAvatar, { LockIcon } from "@/components/board-avatar";
+import { usePublicProfiles } from "@/components/use-profiles";
 import { CATEGORIES, CATEGORY_LABEL, formatDateTime, getBoardDb, plainPreview, STATUS_LABEL, type Category, type Post } from "@/lib/board";
 
 export default function BoardPage() {
@@ -16,6 +17,7 @@ export default function BoardPage() {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Category | null>(null);
+  const profiles = usePublicProfiles((posts ?? []).map((p) => p.userId));
 
   useEffect(() => {
     getBoardDb()
@@ -79,7 +81,7 @@ export default function BoardPage() {
                   <LockIcon />
                 </span>
               ) : (
-                <BoardAvatar userId={p.userId} tag={p.authorTag} />
+                <BoardAvatar userId={p.userId} tag={p.authorTag} profile={profiles.get(p.userId)} />
               )}
               <span className="board-item-text">
                 {p.locked ? (
@@ -99,6 +101,7 @@ export default function BoardPage() {
                 <span className="board-item-meta">
                   {!p.locked && <span className={`board-tag cat-${p.category}`}>{CATEGORY_LABEL[p.category]}</span>}
                   <span className={`board-tag st-${p.status}`}>{STATUS_LABEL[p.status]}</span>
+                  {!p.locked && profiles.get(p.userId) && <span>{profiles.get(p.userId)!.nickname}</span>}
                   <span>{formatDateTime(p.createdAt)}</span>
                   {p.commentCount > 0 && <span>댓글 {p.commentCount}</span>}
                 </span>

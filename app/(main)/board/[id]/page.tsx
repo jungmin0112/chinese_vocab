@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import BoardAvatar, { LockIcon } from "@/components/board-avatar";
+import { usePublicProfiles } from "@/components/use-profiles";
 import Markdown from "@/components/markdown";
 import { useApp } from "@/components/app-context";
 import { CATEGORY_LABEL, COMMENT_MAX, formatDateTime, getBoardDb, STATUSES, STATUS_LABEL, type Comment, type Post, type Status } from "@/lib/board";
@@ -37,6 +38,7 @@ export default function PostPage() {
   const db = getBoardDb();
   const [post, setPost] = useState<Post | null | undefined>(undefined);
   const [comments, setComments] = useState<Comment[]>([]);
+  const profiles = usePublicProfiles([post?.userId ?? "", ...comments.map((c) => c.userId)]);
   const [admin, setAdmin] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -120,7 +122,7 @@ export default function PostPage() {
 
       <article className="board-post">
         <div className="board-post-head">
-          <BoardAvatar userId={post.userId} tag={post.authorTag} />
+          <BoardAvatar userId={post.userId} tag={post.authorTag} profile={profiles.get(post.userId)} />
           <div className="board-post-meta">
             <span className="board-item-meta">
               <span className={`board-tag cat-${post.category}`}>{CATEGORY_LABEL[post.category]}</span>
@@ -133,6 +135,7 @@ export default function PostPage() {
               )}
             </span>
             <span className="muted board-date">
+              {profiles.get(post.userId) && `${profiles.get(post.userId)!.nickname} · `}
               {formatDateTime(post.createdAt)}
               {post.editedAt && " · 수정됨"}
             </span>
@@ -174,10 +177,11 @@ export default function PostPage() {
         <ul>
           {comments.map((c) => (
             <li key={c.id} className="board-comment">
-              <BoardAvatar userId={c.userId} tag={c.authorTag} size={34} />
+              <BoardAvatar userId={c.userId} tag={c.authorTag} profile={profiles.get(c.userId)} size={34} />
               <div className="board-comment-main">
                 <span className="board-comment-meta">
                   {c.isAdmin && <span className="board-tag dev">개발자</span>}
+                  {profiles.get(c.userId) && <span className="board-comment-nick">{profiles.get(c.userId)!.nickname}</span>}
                   <span className="muted">{formatDateTime(c.createdAt)}</span>
                   {(c.userId === userId || admin) && (
                     <button type="button" className="link board-comment-del" onClick={() => removeComment(c.id)}>

@@ -13,6 +13,7 @@ import LoadFailed from "@/components/load-failed";
 import { directionsOfSlots, loadTableDirections } from "@/lib/session-store";
 import { slotsSummary } from "@/components/direction-slots";
 import { useSettings } from "@/components/use-settings";
+import StreakBadge from "@/components/streak-badge";
 
 
 /**
@@ -52,6 +53,7 @@ export default function Home() {
 
   return (
     <>
+      <StreakBadge />
       <h1>중국어 단어장</h1>
       {!loaded ? (
         <p className="muted">불러오는 중…</p>
