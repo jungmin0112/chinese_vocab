@@ -9,15 +9,15 @@ import { VALUE_UNIT, type Period, type RankedEntry } from "@/lib/social";
 
 const LIST_END = 8;
 
-export default function RankingBoard({ rows, period }: { rows: RankedEntry[]; period: Period }) {
+export default function RankingBoard({ rows, period, podiumOnly = false, small = false }: { rows: RankedEntry[]; period: Period; podiumOnly?: boolean; small?: boolean }) {
   const unit = VALUE_UNIT[period];
   const top = rows.slice(0, 3);
-  const rest = rows.slice(3, LIST_END);
-  const meOutside = rows.slice(LIST_END).find((r) => r.me);
+  const rest = podiumOnly ? [] : rows.slice(3, LIST_END);
+  const meOutside = podiumOnly ? undefined : rows.slice(LIST_END).find((r) => r.me);
   // 단상 순서: 2등, 1등, 3등
   const podium = [top[1], top[0], top[2]];
   return (
-    <div className="rank-board">
+    <div className={small ? "rank-board small" : "rank-board"}>
       <div className="podium">
         {podium.map((r, i) => {
           const place = [2, 1, 3][i];
@@ -25,7 +25,7 @@ export default function RankingBoard({ rows, period }: { rows: RankedEntry[]; pe
           return (
             <div key={r.userId} className={`podium-col p${place}${r.me ? " me" : ""}`}>
               <div className="podium-person">
-                <Avatar userId={r.userId} profile={r} size={place === 1 ? 72 : 58} />
+                <Avatar userId={r.userId} profile={r} size={(place === 1 ? 72 : 58) * (small ? 0.75 : 1)} />
                 <span className="podium-name">{r.nickname}</span>
                 <span className="podium-value">
                   {r.value}

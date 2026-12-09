@@ -555,3 +555,25 @@ a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; 
 .rp-person.me .rp-name { color: var(--accent); font-weight: 700; }
 .rp-me { font-size: 14px; color: var(--muted); }
 .rp-me b { color: var(--accent); font-family: var(--round); font-weight: 400; font-size: 17px; }
+
+/* 아래 탭 가운데 홈 동그라미 (12/9 정민) */
+.tab.tab-home { justify-content: center; overflow: visible; }
+.home-circle {
+  width: 58px; height: 58px; margin-top: -26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bg); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); color: #afafaf;
+  transition: transform 0.12s;
+}
+.home-circle .tab-icon { width: 30px; height: 30px; }
+.tab-home.active .home-circle { background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-dark); color: #fff; }
+.tab-home.active .home-circle .tab-icon { fill: none; }
+.tab-home:active .home-circle { transform: translateY(2px); }
+[data-theme="dark"] .home-circle { color: var(--dim); }
+[data-theme="dark"] .tab-home.active .home-circle { color: #fff; }
+
+.rank-preview .rank-board { margin-top: 0; }
+.rank-board.small .podium-step b { font-size: 20px; }
+.rank-board.small .p1 .podium-step { height: 62px; }
+.rank-board.small .p2 .podium-step { height: 46px; }
+.rank-board.small .p3 .podium-step { height: 34px; }
+.rank-board.small .podium-name { font-size: 13px; }
+.rank-board.small .podium-value { font-size: 15px; }

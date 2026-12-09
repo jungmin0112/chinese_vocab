@@ -1,10 +1,10 @@
 "use client";
 
-/** 홈 친구 랭킹 미리보기 (21절 ②): 이번 주 상위 3명과 내 순위. 누르면 소셜 랭킹. */
+/** 홈 친구 랭킹 미리보기 (21절 ②): 이번 주 1~3등 단상만(12/9 정민). 누르면 소셜 랭킹. */
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-context";
-import Avatar from "@/components/avatar";
+import RankingBoard from "@/components/ranking-board";
 import { getSocialDb, rankEntries, type RankedEntry } from "@/lib/social";
 
 export default function RankPreview() {
@@ -30,26 +30,12 @@ export default function RankPreview() {
       </Link>
     );
   }
-  const me = rows.find((r) => r.me);
   return (
     <Link href="/social" className="rank-preview">
       <span className="rp-title">
         친구 랭킹 <span className="muted small">이번 주</span>
       </span>
-      <span className="rp-top">
-        {rows.slice(0, 3).map((r) => (
-          <span key={r.userId} className={r.me ? "rp-person me" : "rp-person"}>
-            <span className="rp-rank">{r.rank}</span>
-            <Avatar userId={r.userId} profile={r} size={30} />
-            <span className="rp-name">{r.nickname}</span>
-          </span>
-        ))}
-      </span>
-      {me && (
-        <span className="rp-me">
-          내 순위 <b>{me.rank}</b>위 · {me.value}문제
-        </span>
-      )}
+      <RankingBoard rows={rows} period="week" podiumOnly small />
     </Link>
   );
 }

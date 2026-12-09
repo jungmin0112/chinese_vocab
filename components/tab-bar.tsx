@@ -19,11 +19,20 @@ export default function TabBar() {
       {TABS.map((t) => {
         const active = t.href === "/" ? path === "/" : path.startsWith(t.href);
         return (
-          <Link key={t.href} href={t.href} className={active ? "tab active" : "tab"}>
-            <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d={t.icon} />
-            </svg>
-            {t.label}
+          <Link key={t.href} href={t.href} className={`tab${active ? " active" : ""}${t.href === "/" ? " tab-home" : ""}`}>
+            {t.href === "/" ? (
+              // 홈은 가운데 동그라미 버튼 (12/9 정민)
+              <span className="home-circle" aria-hidden="true">
+                <svg className="tab-icon" viewBox="0 0 24 24">
+                  <path d={t.icon} />
+                </svg>
+              </span>
+            ) : (
+              <svg className="tab-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={t.icon} />
+              </svg>
+            )}
+            <span className={t.href === "/" ? "sr-only" : undefined}>{t.label}</span>
           </Link>
         );
       })}
