@@ -230,11 +230,11 @@ button.dock-handle:active { transform: translateX(-50%); }
 /* 그만하기는 왼쪽 위 방향 표시 옆 뒤로가기 버튼 (12/9 정민) */
 .quiz-where { display: inline-flex; align-items: center; gap: 4px; }
 button.quiz-back {
-  width: 28px; height: 28px; min-height: 0; padding: 0; margin: 0 2px 0 -6px; border: 0; border-radius: 999px;
+  width: 34px; height: 34px; min-height: 0; padding: 0; margin: 0 2px 0 -8px; border: 0; border-radius: 999px;
   background: transparent; box-shadow: none; color: var(--fg); display: inline-flex; align-items: center; justify-content: center;
 }
 button.quiz-back:active { transform: none; background: color-mix(in srgb, var(--fg) 10%, transparent); }
-button.quiz-back svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+button.quiz-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .quiz.graded.dock-hidden { padding-bottom: 110px; }
 .quiz-dock > * { max-width: 528px; margin-left: auto; margin-right: auto; }
 .quiz-dock .after { margin-top: 0; }
