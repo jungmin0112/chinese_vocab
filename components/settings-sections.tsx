@@ -9,16 +9,17 @@ import DirectionSlots from "@/components/direction-slots";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
-import { TAB_HANDS, type TabHand, AUTO_RATINGS, RATIO, SPEECH_SPEED, THEMES, WRITE_PASS, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
+import { DEFAULT_TAB_ORDER, AUTO_RATINGS, RATIO, SPEECH_SPEED, THEMES, WRITE_PASS, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
 import { canVibrate, HAPTIC } from "@/lib/haptics";
 import { speakChinese } from "@/lib/speech";
 import { DIRECTION_LABELS } from "@/lib/quiz";
 import { APP_VERSION, CREDITS, REPO_URL } from "@/lib/app-info";
 import { PracticeWriteTry, QuizWriteTry } from "@/components/write-try";
+import TabOrderPicker from "@/components/tab-order-picker";
 
 export type SectionId = "theme" | "home-quiz" | "tab-hand" | "choices" | "formats" | "rating" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
 
-const HAND_NAME: Record<TabHand, string> = { right: "퀴즈 오른쪽 (오른손)", left: "퀴즈 왼쪽 (왼손)" };
+const TAB_NAME: Record<string, string> = { quiz: "퀴즈", notes: "오답노트", words: "단어", social: "소셜" };
 const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
 const strokeText = (v: number) => (v >= WRITE_STROKES.max ? "제한 없음" : `${v}획 이하`);
 
@@ -74,7 +75,11 @@ export const SECTIONS: Record<SectionId, { title: string; summary: (s: Settings,
     },
     Body: HomeQuizBody,
   },
-  "tab-hand": { title: "아래 탭 배치", summary: (s) => HAND_NAME[s.tabHand], Body: TabHandBody },
+  "tab-hand": {
+    title: "아래 탭 배치",
+    summary: (s) => `${s.tabOrder.slice(0, 2).map((t) => TAB_NAME[t]).join("·")} | 홈 | ${s.tabOrder.slice(2).map((t) => TAB_NAME[t]).join("·")}`,
+    Body: TabHandBody,
+  },
   choices: { title: "보기", summary: (s) => `가짜 보기 ${s.fakeChoices ? "켬" : "끔"}`, Body: ChoicesBody },
   formats: {
     title: "출제 관리",
@@ -209,24 +214,16 @@ function ThemeBody() {
 
 function TabHandBody() {
   const [settings, update] = useSettings();
-  const order: Record<TabHand, string[]> = { right: ["단어", "소셜", "홈", "퀴즈", "오답노트"], left: ["퀴즈", "오답노트", "홈", "단어", "소셜"] };
+  const isDefault = settings.tabOrder.join() === DEFAULT_TAB_ORDER.join();
   return (
     <section className="settings-group">
-      <p className="settings-desc">아래 탭에서 퀴즈·오답노트를 어느 쪽에 둘지 정합니다. 홈은 늘 가운데에 있습니다.</p>
-      <div className="hand-picker" role="radiogroup" aria-label="아래 탭 배치">
-        {TAB_HANDS.map((h) => (
-          <button key={h} role="radio" aria-checked={settings.tabHand === h} className={`hand-tile ${settings.tabHand === h ? "on" : ""}`} onClick={() => update({ tabHand: h })}>
-            <span className="hand-preview" aria-hidden="true">
-              {order[h].map((t) => (
-                <i key={t} className={t === "홈" ? "home" : t === "퀴즈" || t === "오답노트" ? "quiz" : undefined}>
-                  {t === "홈" ? "" : t}
-                </i>
-              ))}
-            </span>
-            <span>{HAND_NAME[h]}</span>
-          </button>
-        ))}
-      </div>
+      <p className="settings-desc">탭을 끌어서 다른 자리에 놓으면 서로 바뀝니다. 탭 하나를 누르고 다른 탭을 눌러도 바뀝니다. 홈은 늘 가운데에 있습니다.</p>
+      <TabOrderPicker order={settings.tabOrder} onChange={(tabOrder) => update({ tabOrder })} />
+      {!isDefault && (
+        <button type="button" className="link to-reset" onClick={() => update({ tabOrder: DEFAULT_TAB_ORDER })}>
+          기본 배치로 (단어·소셜 | 홈 | 퀴즈·오답노트)
+        </button>
+      )}
     </section>
   );
 }

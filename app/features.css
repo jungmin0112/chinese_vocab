@@ -589,7 +589,7 @@ a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; 
 .rank-board.small .podium-value { font-size: 15px; }
 
 /* 아래 탭 막대를 두껍게, 홈 동그라미는 크게 (12/9 정민) */
-.tabbar .tab:not(.tab-home) { padding: 12px 0 8px; gap: 3px; }
+.tabbar .tab:not(.tab-home) { padding: 12px 0 4px; gap: 3px; }
 
 /* 홈 시안 C (12/9 정민): 프로필·제목·불꽃·톱니 한 줄, 초록 카드, 버튼 3개 한 줄, 단상, 오늘의 단어 목록 */
 .home-top { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0 0; padding-right: 44px; }
@@ -634,10 +634,21 @@ button.today-row:active:not(:disabled) { transform: none; box-shadow: none; back
 
 .quiz-top:has(.quiz-back) { align-items: center; }
 
-/* 설정 > 아래 탭 배치 (12/9 정민) */
-.hand-picker { display: grid; gap: 10px; }
-button.hand-tile { width: 100%; margin: 0; min-height: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; font-size: 16px; }
-.hand-preview { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; height: 34px; border-top: 2px solid var(--line); padding-top: 6px; }
-.hand-preview i { font-style: normal; font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; }
-.hand-preview i.quiz { color: var(--accent); font-weight: 700; }
-.hand-preview i.home { justify-self: center; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: var(--ok); }
+/* 설정 > 아래 탭 배치 (12/9 정민): 끌어서 순서 바꾸기 */
+.tab-order { border: 2px solid var(--line); border-radius: 18px; padding: 12px 8px; }
+.to-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; }
+.to-slot { display: flex; justify-content: center; border-radius: 14px; padding: 4px 0; transition: background 0.12s; }
+.to-slot.hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.to-piece {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; width: 62px; min-height: 0; margin: 0; padding: 6px 0;
+  border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 3px 0 var(--line); background: var(--bg); color: var(--fg);
+  font-family: var(--round); font-size: 12px; touch-action: none; user-select: none;
+}
+.to-piece .tab-icon { width: 24px; height: 24px; }
+.to-piece.picked { border-color: var(--accent); box-shadow: 0 3px 0 var(--accent); color: var(--accent-dark); }
+.to-piece.lifted { opacity: 0.35; }
+.to-ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -60%) scale(1.08); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18); }
+.to-home { display: flex; justify-content: center; }
+.to-home .home-circle { margin-top: 0; background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-dark); color: #fff; width: 54px; height: 54px; }
+.to-home .home-circle .tab-icon { fill: none; width: 28px; height: 28px; }
+button.to-reset { margin: 12px 0 0; padding: 4px 0; font-size: 14px; }

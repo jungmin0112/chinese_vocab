@@ -32,12 +32,19 @@ export interface Settings {
   quizDockHidden: boolean;
   /** 평가 판을 숨겼을 때 맞힌 문제에 자동으로 매길 평가. 틀린 문제는 늘 Again (12/9 정민: 기본 Good) */
   autoRating: AutoRating;
-  /** 아래 탭 배치. right: 퀴즈·오답노트를 오른쪽에(오른손잡이, 기본), left: 왼쪽에 (12/9 정민) */
-  tabHand: TabHand;
+  /** 아래 탭 순서: 홈(가운데)을 뺀 4개를 왼쪽부터. 끌어서 바꾼다 (12/9 정민: 기본은 퀴즈·오답노트 오른쪽) */
+  tabOrder: TabId[];
 }
 
-export type TabHand = "right" | "left";
-export const TAB_HANDS: TabHand[] = ["right", "left"];
+export type TabId = "quiz" | "notes" | "words" | "social";
+export const TAB_IDS: TabId[] = ["quiz", "notes", "words", "social"];
+export const DEFAULT_TAB_ORDER: TabId[] = ["words", "social", "quiz", "notes"];
+
+/** 저장된 탭 순서를 고친다: 4개가 한 번씩 다 있어야 하고, 아니면 기본 순서 */
+export function cleanTabOrder(v: unknown): TabId[] {
+  if (!Array.isArray(v) || v.length !== TAB_IDS.length) return DEFAULT_TAB_ORDER;
+  return TAB_IDS.every((id) => v.includes(id)) ? (v as TabId[]) : DEFAULT_TAB_ORDER;
+}
 
 export type AutoRating = "hard" | "good" | "easy";
 export const AUTO_RATINGS: AutoRating[] = ["hard", "good", "easy"];
@@ -98,7 +105,7 @@ export const DEFAULT_SETTINGS: Settings = {
   practicePartPass: DEFAULT_PRACTICE_PART_PASS,
   quizDockHidden: false,
   autoRating: "good",
-  tabHand: "right",
+  tabOrder: DEFAULT_TAB_ORDER,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -151,7 +158,7 @@ export function loadSettings(store = defaultStore()): Settings {
       practicePartPass: clampNumber(s.practicePartPass, WRITE_PASS.min, WRITE_PASS.max, DEFAULT_PRACTICE_PART_PASS, WRITE_PASS.step),
       quizDockHidden: typeof s.quizDockHidden === "boolean" ? s.quizDockHidden : DEFAULT_SETTINGS.quizDockHidden,
       autoRating: AUTO_RATINGS.includes(s.autoRating) ? s.autoRating : DEFAULT_SETTINGS.autoRating,
-      tabHand: TAB_HANDS.includes(s.tabHand) ? s.tabHand : DEFAULT_SETTINGS.tabHand,
+      tabOrder: cleanTabOrder(s.tabOrder),
     };
   } catch {
     return DEFAULT_SETTINGS;
