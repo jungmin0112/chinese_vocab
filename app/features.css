@@ -559,11 +559,11 @@ a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; 
 /* 아래 탭 가운데 홈 동그라미 (12/9 정민) */
 .tab.tab-home { justify-content: center; overflow: visible; }
 .home-circle {
-  width: 58px; height: 58px; margin-top: -26px; border-radius: 50%; display: grid; place-items: center;
+  width: 66px; height: 66px; margin-top: -30px; border-radius: 50%; display: grid; place-items: center;
   background: var(--bg); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); color: #afafaf;
   transition: transform 0.12s;
 }
-.home-circle .tab-icon { width: 30px; height: 30px; }
+.home-circle .tab-icon { width: 34px; height: 34px; }
 .tab-home.active .home-circle { background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-dark); color: #fff; }
 .tab-home.active .home-circle .tab-icon { fill: none; }
 .tab-home:active .home-circle { transform: translateY(2px); }
@@ -577,3 +577,75 @@ a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; 
 .rank-board.small .p3 .podium-step { height: 34px; }
 .rank-board.small .podium-name { font-size: 13px; }
 .rank-board.small .podium-value { font-size: 15px; }
+
+/* 홈 최종 시안 F (12/9 정민): 아래 탭 막대를 두껍게, 홈 동그라미는 크게 */
+.tabbar .tab:not(.tab-home) { padding: 12px 0 14px; gap: 3px; }
+
+.home-top { display: flex; align-items: center; height: 44px; margin: 2px 0 0; padding-right: 48px; }
+.home-top .home-avatar { flex: none; width: 40px; height: 40px; display: block; }
+.home-top .streak-badge { position: static; margin: 0 auto; padding-left: 48px; }
+h1.home-title { text-align: center; font-size: 26px; margin: 6px 0 14px; }
+
+.today-card {
+  padding: 16px; border-radius: 20px; border: 2px solid color-mix(in srgb, var(--ok) 25%, var(--bg));
+  background: color-mix(in srgb, var(--ok) 8%, var(--bg));
+}
+.today-bar-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--ok-dark); font-size: 14px; font-weight: 700; }
+.today-bar-head b { font-family: var(--round); font-weight: 400; font-size: 16px; }
+.today-bar { height: 12px; border-radius: 6px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.today-bar i { display: block; height: 100%; border-radius: 6px; background: var(--ok); transition: width 0.3s; }
+.today-stats { display: grid; margin-top: 14px; }
+.today-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.today-stat b { font-family: var(--round); font-weight: 400; font-size: 26px; line-height: 1.1; }
+.today-stat span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.today-stat.stat-fresh b { color: var(--accent); }
+.today-stat.stat-streak b { color: #ff9600; }
+button.today-start { background: var(--ok); border-color: var(--ok); box-shadow: 0 5px 0 var(--ok-dark); color: #fff; width: 100%; margin: 14px 0 0; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; font-size: 24px; }
+button.today-start:disabled { background: color-mix(in srgb, var(--ok) 45%, var(--bg)); border-color: transparent; box-shadow: 0 5px 0 color-mix(in srgb, var(--ok-dark) 45%, var(--bg)); }
+button.today-start span { font-size: 14px; opacity: 0.9; }
+[data-theme="dark"] .today-bar-head { color: var(--ok); }
+
+.today-words-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 0; }
+.today-words-head h2 { margin: 0; }
+.today-words-head h2 .muted { font-family: var(--round); font-size: 15px; }
+.today-words-head a { font-size: 14px; text-decoration: none; color: var(--accent); }
+.today-strip {
+  display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 10px 2px 8px; scrollbar-width: none;
+}
+.today-strip::-webkit-scrollbar { display: none; }
+button.today-word {
+  flex: none; width: 106px; min-height: 0; margin: 0; padding: 12px 8px 10px; scroll-snap-align: start;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: var(--bg); color: var(--fg); border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 16px; box-shadow: none;
+  font-family: inherit;
+}
+button.today-word:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 3px; box-shadow: none; }
+.tw-hz { font-size: 26px; font-weight: 700; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-py { font-size: 12px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-mean { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-rate { margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.tw-rate.again { background: #ffdfe0; color: #c42424; }
+.tw-rate.hard { background: #fff0d6; color: #b86b00; }
+.tw-rate.good { background: #d7ffb8; color: #3a8a00; }
+.tw-rate.easy { background: #ddf4ff; color: var(--accent-dark); }
+[data-theme="dark"] .tw-rate.again { background: var(--again-bg); color: var(--again-fg); }
+[data-theme="dark"] .tw-rate.hard { background: var(--hard-bg); color: var(--hard-fg); }
+[data-theme="dark"] .tw-rate.good { background: var(--good-bg); color: var(--good-fg); }
+[data-theme="dark"] .tw-rate.easy { background: var(--easy-bg); color: var(--easy-fg); }
+
+/* 설정 > 오늘의 학습 카드 */
+.seg-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px 14px; }
+.seg-pick button { margin: 0; min-height: 40px; padding: 0; font-size: 15px; box-shadow: none; }
+.seg-pick button.on { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border-color: var(--accent); color: var(--accent-dark); }
+.pick-count { color: var(--ok); font-weight: 400; }
+button.check-row {
+  width: 100%; margin: 0; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 12px 16px; border: none; border-radius: 0; box-shadow: none; background: transparent; color: var(--fg); text-align: left;
+  font-family: inherit; font-size: 16px;
+}
+button.check-row + button.check-row { border-top: 2px solid var(--line); }
+button.check-row:active:not(:disabled) { transform: none; box-shadow: none; }
+button.check-row:disabled { opacity: 0.6; }
+.check-box { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; box-sizing: border-box; }
+button.check-row.on .check-box { background: var(--ok); border-color: var(--ok); }
+.check-box svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
