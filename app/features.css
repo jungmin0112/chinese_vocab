@@ -229,6 +229,8 @@ button.dock-handle:active { transform: translateX(-50%); }
 .quiz-dock > * { max-width: 528px; margin-left: auto; margin-right: auto; }
 .quiz-dock .after { margin-top: 0; }
 .quiz-dock .after p { margin: 0 0 8px; text-align: center; }
+/* 12/9 정민: 손잡이를 [다음] 버튼에 더 가깝게 (버튼 위 여백 20px 없앰) */
+.quiz-dock .after > button:first-child { margin-top: 0; }
 .quiz-dock .ratings { grid-template-columns: repeat(4, 1fr); }
 .quiz-dock .ratings button { padding-left: 4px; padding-right: 4px; }
 .seg-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
