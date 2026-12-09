@@ -104,11 +104,11 @@ describe("설정 저장", () => {
     const { loadSettings, saveSettings, DEFAULT_SETTINGS } = await import("@/lib/settings");
     const store = mem();
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
-    const custom = { noteSensitivity: { again: false, hard: true }, noteDirections: ["hanzi_pinyin" as const], homeSlots: { from: "pinyin" as const, to: null }, theme: "system" as const, haptics: false, fakeChoices: false, speechSpeed: 1.5, exampleRatio: 0, writeRatio: 100, writeMaxStrokes: 12, quizWritePass: 75, practicePartPass: 30 };
+    const custom = { noteSensitivity: { again: false, hard: true }, noteDirections: ["hanzi_pinyin" as const], homeSlots: { from: "pinyin" as const, to: null }, theme: "system" as const, haptics: false, fakeChoices: false, speechSpeed: 1.5, exampleRatio: 0, writeRatio: 100, writeMaxStrokes: 12, quizWritePass: 75, practicePartPass: 30, quizDockHidden: true, autoRating: "easy" as const };
     saveSettings(custom, store);
     expect(loadSettings(store)).toEqual(custom);
-    store.setItem("settings", JSON.stringify({ theme: "보라", haptics: "네" }));
-    expect(loadSettings(store)).toMatchObject({ theme: "light", haptics: true, speechSpeed: 1, exampleRatio: 40, writeRatio: 30, quizWritePass: 60, practicePartPass: 40 });
+    store.setItem("settings", JSON.stringify({ theme: "보라", haptics: "네", quizDockHidden: 1, autoRating: "again" }));
+    expect(loadSettings(store)).toMatchObject({ quizDockHidden: false, autoRating: "good", theme: "light", haptics: true, speechSpeed: 1, exampleRatio: 40, writeRatio: 30, quizWritePass: 60, practicePartPass: 40 });
     store.setItem("settings", JSON.stringify({ speechSpeed: 9, exampleRatio: 130, writeRatio: 33 }));
     expect(loadSettings(store)).toMatchObject({ speechSpeed: 2, exampleRatio: 100, writeRatio: 30 });
     store.setItem("settings", JSON.stringify({ speechSpeed: 0.1, exampleRatio: -5 }));

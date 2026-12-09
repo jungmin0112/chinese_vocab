@@ -9,14 +9,14 @@ import DirectionSlots from "@/components/direction-slots";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
-import { RATIO, SPEECH_SPEED, THEMES, WRITE_PASS, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
+import { AUTO_RATINGS, RATIO, SPEECH_SPEED, THEMES, WRITE_PASS, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
 import { canVibrate, HAPTIC } from "@/lib/haptics";
 import { speakChinese } from "@/lib/speech";
 import { DIRECTION_LABELS } from "@/lib/quiz";
 import { APP_VERSION, CREDITS, REPO_URL } from "@/lib/app-info";
 import { PracticeWriteTry, QuizWriteTry } from "@/components/write-try";
 
-export type SectionId = "theme" | "home-quiz" | "choices" | "formats" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
+export type SectionId = "theme" | "home-quiz" | "choices" | "formats" | "rating" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
 
 const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
 const strokeText = (v: number) => (v >= WRITE_STROKES.max ? "제한 없음" : `${v}획 이하`);
@@ -32,6 +32,7 @@ const ICONS: Record<SectionId, { color: string; path: React.ReactNode }> = {
   "home-quiz": { color: GREEN, path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
   choices: { color: BLUE, path: <><rect x="4" y="5" width="16" height="4" rx="1.5" /><rect x="4" y="15" width="16" height="4" rx="1.5" /></> },
   formats: { color: BLUE, path: <path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" /> },
+  rating: { color: BLUE, path: <><path d="M4 7h16M4 12h16" /><path d="M8 16l4 4 4-4" /></> },
   "write-sens": { color: BLUE, path: <path d="M4 18c3-6 5-9 7-9s1 6 3 6 3-4 6-6M4 21h16" /> },
   "note-sens": { color: BLUE, path: <><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9.5 9.5l5 5M14.5 9.5l-5 5" /></> },
   haptics: { color: BLUE, path: <><rect x="8" y="4" width="8" height="16" rx="2" /><path d="M4 9v6M20 9v6" /></> },
@@ -52,9 +53,11 @@ export function SectionIcon({ id }: { id: SectionId }) {
 
 export const GROUPS: { title: string; ids: SectionId[] }[] = [
   { title: "홈 화면", ids: ["theme", "home-quiz"] },
-  { title: "퀴즈", ids: ["choices", "formats", "write-sens", "note-sens", "haptics"] },
+  { title: "퀴즈", ids: ["choices", "formats", "rating", "write-sens", "note-sens", "haptics"] },
   { title: "단어 관리", ids: ["word-table", "note-table", "speech"] },
 ];
+
+const RATING_NAME = { hard: "Hard", good: "Good", easy: "Easy" } as const;
 
 const dirList = (ds: readonly string[], all: number) =>
   ds.length === all ? "6방향 모두" : ds.length === 0 ? "고른 방향 없음" : `${ds.length}방향`;
@@ -74,6 +77,11 @@ export const SECTIONS: Record<SectionId, { title: string; summary: (s: Settings,
     title: "출제 관리",
     summary: (s) => `예문 빈칸 ${s.exampleRatio}% · 직접 쓰기 ${s.writeRatio}% · ${strokeText(s.writeMaxStrokes)}`,
     Body: FormatsBody,
+  },
+  rating: {
+    title: "평가 버튼",
+    summary: (s) => (s.quizDockHidden ? `숨김 · 맞히면 ${RATING_NAME[s.autoRating]}, 틀리면 Again` : "보임"),
+    Body: RatingBody,
   },
   "note-sens": {
     title: "오답노트 민감도",
@@ -223,6 +231,39 @@ function ChoicesBody() {
         />
       </div>
       <p className="settings-desc">신규 단어는 0개, 학습 중 1개, 복습 단계 2개, 안정도 21일 이상이면 3개(보기 4개 중)입니다.</p>
+    </section>
+  );
+}
+
+/** 퀴즈 채점 뒤 평가 버튼 판 (12/9 정민: 손잡이를 내려 숨기면 자동 평가) */
+function RatingBody() {
+  const [settings, update] = useSettings();
+  return (
+    <section className="settings-group">
+      <div className="setting-list">
+        <Switch
+          label="평가 버튼 숨기기"
+          desc="퀴즈 중 판 위 손잡이를 내리거나 올려도 바뀝니다."
+          on={settings.quizDockHidden}
+          onChange={(quizDockHidden) => update({ quizDockHidden })}
+        />
+      </div>
+      <p className="settings-desc">숨긴 동안 맞힌 문제의 평가</p>
+      <div className="seg-row" role="radiogroup" aria-label="맞힌 문제의 평가">
+        {AUTO_RATINGS.map((r) => (
+          <button
+            key={r}
+            type="button"
+            role="radio"
+            aria-checked={settings.autoRating === r}
+            className={`seg rate ${r}${settings.autoRating === r ? " on" : ""}`}
+            onClick={() => update({ autoRating: r })}
+          >
+            {RATING_NAME[r]}
+          </button>
+        ))}
+      </div>
+      <p className="settings-desc">틀린 문제와 넘긴 문제는 Again으로 기록합니다. 오답노트 퀴즈는 지금처럼 맞히면 Hard입니다.</p>
     </section>
   );
 }
