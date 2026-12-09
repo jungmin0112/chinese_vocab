@@ -11,6 +11,7 @@ import { todayKst } from "@/lib/review";
 import { loadSettings, strokeLimitOf } from "@/lib/settings";
 import { clearSession, loadSession, saveSession } from "@/lib/session-store";
 import type { Direction, Unit, Word } from "@/lib/types";
+import { addStudy, getProfileDb, type Profile, type StudyDay } from "@/lib/profile";
 
 export const SAVE_FAILED = "저장하지 못했어요. 다시 시도해 주세요.";
 
@@ -41,6 +42,13 @@ interface AppState {
   startQuiz: (opts: { mode: "basic" | "new"; directions: Direction[]; candidates?: Word[] }) => Promise<boolean>;
   /** 오답노트 퀴즈 (출제 횟수를 올리지 않아 저장할 것이 없다) */
   startNoteQuiz: () => boolean;
+  /** 내 프로필 (21절). loading: 읽는 중, missing: 아직 없음(닉네임 정하기), unavailable: 표가 없거나 읽지 못함 */
+  profile: Profile | null;
+  profileState: "loading" | "ready" | "missing" | "unavailable";
+  setProfile: (p: Profile) => void;
+  studyDays: StudyDay[];
+  /** 한 문제를 학습 기록에 더한다. 실패해도 퀴즈는 막지 않는다. */
+  recordStudy: (correct: boolean, finished: boolean) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -60,6 +68,33 @@ export function AppProvider({ userId, email, children }: { userId: string; email
   const [session, setSessionState] = useState<Session | null>(null);
   const [resumable, setResumable] = useState<Session | null>(null);
   const sessionRef = useRef<Session | null>(null);
+  const [profile, setProfileState] = useState<Profile | null>(null);
+  const [profileState, setProfileStatus] = useState<AppState["profileState"]>("loading");
+  const [studyDays, setStudyDays] = useState<StudyDay[]>([]);
+
+  const setProfile = useCallback((p: Profile) => {
+    setProfileState(p);
+    setProfileStatus("ready");
+  }, []);
+
+  // 프로필과 학습 기록. 마이그레이션 전이라 표가 없으면 이 기능만 숨긴다.
+  useEffect(() => {
+    const db = getProfileDb();
+    db.mine()
+      .then((p) => {
+        setProfileState(p);
+        setProfileStatus(p ? "ready" : "missing");
+      })
+      .catch(() => setProfileStatus("unavailable"));
+    db.studyDays().then(setStudyDays).catch(() => {});
+  }, [userId]);
+
+  const recordStudy = useCallback((correct: boolean, finished: boolean) => {
+    setStudyDays((days) => addStudy(days, todayKst(new Date()), correct, finished));
+    getProfileDb()
+      .recordStudy(correct, finished)
+      .catch(() => {});
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -156,6 +191,11 @@ export function AppProvider({ userId, email, children }: { userId: string; email
         setResumable,
         startQuiz,
         startNoteQuiz,
+        profile,
+        profileState,
+        setProfile,
+        studyDays,
+        recordStudy,
       }}
     >
       {error && (

@@ -10,13 +10,14 @@ import { useEffect, useState } from "react";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import { vibrate } from "@/lib/haptics";
 import { useApp } from "@/components/app-context";
+import Avatar from "@/components/avatar";
 import { GROUPS, SECTIONS, SectionIcon } from "@/components/settings-sections";
 import { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { email } = useApp();
+  const { email, userId, profile } = useApp();
   const [settings, setSettings] = useSettings();
   const [tableDirections, setTableDirections] = useTableDirections();
   // 설정 초기화: 한 번 누르면 확인 문구, 4초 안에 한 번 더 누르면 처음 값으로 되돌린다.
@@ -42,14 +43,12 @@ export default function SettingsPage() {
       </div>
       <h1 className="settings-title">설정</h1>
 
-      <Link href="/settings/account" className="profile-card">
+      <Link href={profile ? "/profile" : "/settings/account"} className="profile-card">
         <span className="profile-text">
-          <b>내 계정</b>
-          <span className="muted">{email}</span>
+          <b>{profile ? profile.nickname : "내 계정"}</b>
+          <span className="muted">{profile ? `프로필 · ${email}` : email}</span>
         </span>
-        <span className="profile-avatar" aria-hidden="true">
-          {email.slice(0, 1).toUpperCase()}
-        </span>
+        <Avatar userId={userId} profile={profile} fallback={email.slice(0, 1).toUpperCase()} size={48} />
       </Link>
 
       {GROUPS.map((g) => (
