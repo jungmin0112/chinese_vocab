@@ -8,6 +8,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import WritePad from "@/components/write-pad";
+import PenTools from "@/components/pen-tools";
+import type { PenTool } from "@/lib/erase";
 import { writeBoxSize } from "@/lib/write-box";
 import CellStrip from "@/components/cell-strip";
 import { bestGuess, matchesTarget, recognize, warmRecognizer, type Stroke } from "@/lib/handwriting";
@@ -32,6 +34,8 @@ export default function WriteAnswer({
   const [strokes, setStrokes] = useState<Stroke[][]>(() => chars.map(() => []));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** 칸마다 고른 도구 (12/9 정민: 연필·지우개 아이콘) */
+  const [tools, setTools] = useState<Record<number, PenTool>>({});
   const [similarity, setSimilarity] = useState<number | null>(null);
   const key = chars.join("");
 
@@ -84,17 +88,11 @@ export default function WriteAnswer({
               strokes={strokes[i] ?? []}
               disabled={!!graded || busy}
               label={`${i + 1}번째 글자 쓰는 칸`}
+              tool={tools[i] ?? "pen"}
               onChange={(s) => setStrokes((all) => all.map((x, j) => (j === i ? s : x)))}
             />
             {!graded && (
-              <button
-                type="button"
-                className="small write-clear"
-                disabled={busy || !strokes[i]?.length}
-                onClick={() => setStrokes((all) => all.map((x, j) => (j === i ? [] : x)))}
-              >
-                지우기
-              </button>
+              <PenTools disabled={busy} tool={tools[i] ?? "pen"} onChange={(t) => setTools((all) => ({ ...all, [i]: t }))} />
             )}
           </div>
         )}

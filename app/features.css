@@ -205,10 +205,17 @@ button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size:
 }
 .quiz-dock::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 46%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 46%);
+  /* 12/9 정민: 투명도 낮추고 블러 세게 */
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 34px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 34px);
+}
+/* 경계 표지: 단어 카드와 버튼 판 사이의 작은 손잡이 막대 (12/9 정민 그림) */
+.quiz-dock::after {
+  content: ""; position: absolute; top: 26px; left: 50%; transform: translateX(-50%);
+  width: 44px; height: 5px; border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 35%, transparent);
 }
 .quiz-dock > * { max-width: 528px; margin-left: auto; margin-right: auto; }
 .quiz-dock .after { margin-top: 0; }
@@ -269,6 +276,7 @@ button.cell-fade {
   background: transparent; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
 }
 button.cell-fade[hidden] { display: none; }
+.cell-strip:has(.cell-pager) > button.cell-fade { bottom: 17px; }
 button.cell-fade.left { left: 0; -webkit-mask-image: linear-gradient(to right, #000 40%, transparent); mask-image: linear-gradient(to right, #000 40%, transparent); }
 button.cell-fade.right { right: 0; -webkit-mask-image: linear-gradient(to left, #000 40%, transparent); mask-image: linear-gradient(to left, #000 40%, transparent); }
 button.cell-fade:active { transform: none; }
@@ -356,3 +364,23 @@ h1.board-post-title { color: var(--fg); font-size: 24px; margin: 14px 0 6px; wor
 .settings-head a.link { text-decoration: none; display: inline-block; font-family: var(--round); }
 .board-avatar.locked { width: 44px; height: 44px; background: var(--line); color: var(--muted); }
 .board-avatar.locked .board-lock { width: 20px; height: 20px; }
+
+/* 12/9 정민: 쓰기 칸 아래 연필·지우개 아이콘 (칸마다), 슬라이드 표시 */
+.cell-foot { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; }
+.cell-foot .practice-result { margin-left: auto; }
+.pen-tools { display: flex; gap: 4px; }
+.write-cell > .pen-tools { align-self: flex-start; }
+.icon-btn.pen-tool { width: 34px; height: 34px; min-height: 34px; border-radius: 10px; color: var(--muted); transition: background-color 0.15s, color 0.15s; }
+.icon-btn.pen-tool.on { color: var(--accent-dark, var(--accent)); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.icon-btn.pen-tool .icon { width: 20px; height: 20px; }
+.write-pad.erasing, .practice-box.erasing { cursor: cell; }
+.practice-box.erasing, canvas.write-pad.erasing { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+
+.cell-pager { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 8px 0 2px; }
+button.pager-dot {
+  width: 7px; height: 7px; min-height: 0; padding: 0; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 25%, transparent); box-shadow: none;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+button.pager-dot.on { width: 22px; background: var(--fg); }
+button.pager-dot:active { transform: none; }

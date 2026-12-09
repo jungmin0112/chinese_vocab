@@ -8,6 +8,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useApp } from "@/components/app-context";
 import StrokeStage, { strokeChars } from "@/components/stroke-order";
 import WritePad from "@/components/write-pad";
+import PenTools from "@/components/pen-tools";
+import type { PenTool } from "@/lib/erase";
 import { writeBoxSize } from "@/lib/write-box";
 import CellStrip from "@/components/cell-strip";
 import { loadSettings } from "@/lib/settings";
@@ -65,6 +67,7 @@ export function QuizWriteTry() {
   const chars = sample ? [...sample.hanzi] : [];
   const [strokes, setStrokes] = useState<Stroke[][]>([]);
   const [result, setResult] = useState<{ sims: (number | null)[]; pass: number } | null>(null);
+  const [tools, setTools] = useState<Record<number, PenTool>>({});
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -77,6 +80,7 @@ export function QuizWriteTry() {
   useEffect(() => {
     setStrokes(chars.map(() => []));
     setResult(null);
+    setTools({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sample?.hanzi]);
 
@@ -103,12 +107,16 @@ export function QuizWriteTry() {
                   size={size}
                   strokes={strokes[i] ?? []}
                   label={`${i + 1}번째 글자 쓰는 칸`}
+                  tool={tools[i] ?? "pen"}
                   onChange={(s) => {
                     setStrokes((all) => all.map((x, j) => (j === i ? s : x)));
                     setResult(null);
                   }}
                 />
-                <span className="practice-result">{result ? (result.sims[i] === null ? "–" : `${result.sims[i]}%`) : " "}</span>
+                <div className="cell-foot">
+                  <PenTools tool={tools[i] ?? "pen"} onChange={(t) => setTools((all) => ({ ...all, [i]: t }))} />
+                  <span className="practice-result">{result ? (result.sims[i] === null ? "–" : `${result.sims[i]}%`) : " "}</span>
+                </div>
               </div>
             )}
           />
@@ -117,16 +125,6 @@ export function QuizWriteTry() {
               {result && known.length > 0 && `${correct ? "정답" : "오답"} (기준 ${result.pass}%)`}
             </span>
             <div className="practice-actions">
-              <button
-                type="button"
-                className="small"
-                onClick={() => {
-                  setStrokes(chars.map(() => []));
-                  setResult(null);
-                }}
-              >
-                지우기
-              </button>
               <button type="button" className="small primary-sm" disabled={strokes.some((s) => !s.length)} onClick={check}>
                 확인
               </button>

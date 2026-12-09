@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef } from "react";
 import type { Stroke } from "@/lib/handwriting";
+import { eraserRadius, hitStrokes, type PenTool } from "@/lib/erase";
 
 export default function WritePad({
   size,
@@ -12,15 +13,19 @@ export default function WritePad({
   disabled,
   onChange,
   label,
+  tool = "pen",
 }: {
   size: number;
   strokes: Stroke[];
   disabled?: boolean;
   onChange: (strokes: Stroke[]) => void;
   label: string;
+  /** 연필이면 쓰고, 지우개면 닿은 획을 지운다 */
+  tool?: PenTool;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef<Stroke | null>(null);
+  const erasing = useRef(false);
   const latest = useRef(strokes);
   latest.current = strokes;
 
@@ -55,10 +60,28 @@ export default function WritePad({
     if (disabled) return;
     e.preventDefault();
     canvas.current!.setPointerCapture(e.pointerId);
+    if (tool === "eraser") {
+      erasing.current = true;
+      erase(point(e));
+      return;
+    }
     drawing.current = [point(e)];
   }
 
+  function erase(p: [number, number]) {
+    const hits = hitStrokes(latest.current, p, eraserRadius(size));
+    if (hits.length) {
+      const left = latest.current.filter((_, i) => !hits.includes(i));
+      latest.current = left;
+      onChange(left);
+    }
+  }
+
   function move(e: React.PointerEvent) {
+    if (erasing.current) {
+      erase(point(e));
+      return;
+    }
     const s = drawing.current;
     if (!s) return;
     const p = point(e);
@@ -74,6 +97,7 @@ export default function WritePad({
   }
 
   function up() {
+    erasing.current = false;
     const s = drawing.current;
     drawing.current = null;
     if (s) onChange([...latest.current, s]);
@@ -82,7 +106,7 @@ export default function WritePad({
   return (
     <canvas
       ref={canvas}
-      className={`write-pad${disabled ? " disabled" : ""}`}
+      className={`write-pad${disabled ? " disabled" : ""}${tool === "eraser" ? " erasing" : ""}`}
       style={{ width: size, height: size }}
       aria-label={label}
       onPointerDown={down}
