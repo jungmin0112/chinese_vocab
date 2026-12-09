@@ -36,9 +36,10 @@ export const NICK_MAX = 12;
 
 /** 닉네임 검사: 문제가 있으면 안내 문구, 없으면 null */
 export function nicknameError(raw: string): string | null {
-  const n = raw.trim();
-  if (n.length < NICK_MIN) return `닉네임은 ${NICK_MIN}자 이상이어야 합니다.`;
-  if (n.length > NICK_MAX) return `닉네임은 ${NICK_MAX}자까지 쓸 수 있습니다.`;
+  // DB의 char_length와 같게 글자(코드 포인트) 단위로 센다
+  const n = [...raw.trim()].length;
+  if (n < NICK_MIN) return `닉네임은 ${NICK_MIN}자 이상이어야 합니다.`;
+  if (n > NICK_MAX) return `닉네임은 ${NICK_MAX}자까지 쓸 수 있습니다.`;
   return null;
 }
 
@@ -253,16 +254,20 @@ function createSupabaseProfileDb(): ProfileDb {
     },
     async removePhotoFile() {
       const uid = await me();
-      const { data } = await sb.storage.from("avatars").list(uid);
-      if (data?.length) await sb.storage.from("avatars").remove(data.map((f) => `${uid}/${f.name}`));
+      const listed = await sb.storage.from("avatars").list(uid);
+      if (listed.error) throw listed.error;
+      if (listed.data?.length) check(await sb.storage.from("avatars").remove(listed.data.map((f) => `${uid}/${f.name}`)));
     },
     async studyDays() {
-      // 연속 일수와 이번 달 계산에 넉넉히 400일
-      const since = new Date(Date.now() - 400 * DAY_MS).toISOString().slice(0, 10);
-      const rows = check(
-        await sb.from("study_days").select("day, answered, correct, finished").gte("day", since).order("day"),
-      ) as StudyDay[];
-      return rows;
+      // 연속 일수가 길어도 잘리지 않게 모두 읽는다(한 번에 1000행씩)
+      const rows: StudyDay[] = [];
+      for (let from = 0; ; from += 1000) {
+        const page = check(
+          await sb.from("study_days").select("day, answered, correct, finished").order("day").range(from, from + 999),
+        ) as StudyDay[];
+        rows.push(...page);
+        if (page.length < 1000) return rows;
+      }
     },
     async recordStudy(correct, finished) {
       check(await sb.rpc("record_study", { p_correct: correct, p_finished: finished }));

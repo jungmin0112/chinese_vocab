@@ -96,8 +96,7 @@ set search_path = ''
 as $$
   select p.user_id, p.nickname, p.avatar_kind, p.avatar_icon, p.avatar_path
     from public.profiles p
-   where p.user_id = any (p_ids)
-   limit 200;
+   where p.user_id = any (p_ids);
 $$;
 revoke execute on function public.public_profiles(uuid[]) from public, anon;
 grant execute on function public.public_profiles(uuid[]) to authenticated;

@@ -11,7 +11,7 @@ import { getProfileDb } from "@/lib/profile";
 /** 탈퇴: 한 번 더 확인한 뒤 계정과 모든 기록을 지운다 (DB 함수 delete_my_account). */
 export default function DeleteAccountButton() {
   const router = useRouter();
-  const { userId } = useApp();
+  const { userId, profile } = useApp();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,8 +22,14 @@ export default function DeleteAccountButton() {
     try {
       if (!FAKE_MODE) {
         const supabase = createClient();
-        // 프로필 사진 파일은 계정과 함께 지워지지 않으므로 먼저 지운다
-        await getProfileDb().removePhotoFile().catch(() => {});
+        // 프로필 사진 파일은 계정과 함께 지워지지 않으므로 먼저 지운다. 못 지우면 탈퇴하지 않는다.
+        try {
+          // 프로필이 있어야 사진 저장소도 있다(마이그레이션 전이면 건너뜀)
+          if (profile) await getProfileDb().removePhotoFile();
+        } catch {
+          setError("프로필 사진을 지우지 못해 탈퇴하지 않았습니다. 다시 시도해 주십시오.");
+          return;
+        }
         const { error } = await supabase.rpc("delete_my_account");
         if (error) {
           setError("탈퇴하지 못했어요. 다시 시도해 주세요.");

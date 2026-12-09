@@ -54,3 +54,10 @@ describe("닉네임", () => {
     }
   });
 });
+
+describe("닉네임 글자 수", () => {
+  it("그림 문자 하나는 한 글자로 센다(DB와 같게)", () => {
+    expect(nicknameError("🐼")).not.toBeNull();
+    expect(nicknameError("🐼🐯")).toBeNull();
+  });
+});
