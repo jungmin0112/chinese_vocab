@@ -223,14 +223,22 @@ button.dock-handle::after {
   background: color-mix(in srgb, var(--fg) 35%, transparent);
 }
 button.dock-handle:active { transform: translateX(-50%); }
-.quiz-dock .after { animation: dock-in 0.22s ease; }
-@keyframes dock-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.quiz.graded.dock-hidden { padding-bottom: 130px; }
+/* 판 몸통(평가 버튼)은 손잡이를 끄는 대로 높이가 줄고 늘며, 놓으면 부드럽게 끝까지 간다 */
+.dock-body { overflow: hidden; transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease; }
+.quiz-dock.dragging .dock-body { transition: none; }
+.quiz-dock.dragging button.dock-handle { cursor: grabbing; }
+/* 그만하기는 왼쪽 위 방향 표시 옆 뒤로가기 버튼 (12/9 정민) */
+.quiz-where { display: inline-flex; align-items: center; gap: 4px; }
+button.quiz-back {
+  width: 34px; height: 34px; min-height: 0; padding: 0; margin: 0 2px 0 -8px; border: 0; border-radius: 999px;
+  background: transparent; box-shadow: none; color: var(--fg); display: inline-flex; align-items: center; justify-content: center;
+}
+button.quiz-back:active { transform: none; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+button.quiz-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.quiz.graded.dock-hidden { padding-bottom: 110px; }
 .quiz-dock > * { max-width: 528px; margin-left: auto; margin-right: auto; }
 .quiz-dock .after { margin-top: 0; }
 .quiz-dock .after p { margin: 0 0 8px; text-align: center; }
-/* 12/9 정민: 손잡이를 [다음] 버튼에 더 가깝게 (버튼 위 여백 20px 없앰) */
-.quiz-dock .after > button:first-child { margin-top: 0; }
 .quiz-dock .ratings { grid-template-columns: repeat(4, 1fr); }
 .quiz-dock .ratings button { padding-left: 4px; padding-right: 4px; }
 .seg-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
@@ -473,3 +481,4 @@ button.pager-dot {
 }
 button.pager-dot.on { width: 34px; background: var(--fg); }
 button.pager-dot:active { transform: none; }
+.quiz-top:has(.quiz-back) { align-items: center; }

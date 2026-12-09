@@ -30,9 +30,20 @@ export default function QuizRunner({ session }: { session: Session }) {
     setHiddenState(h);
     saveSettings({ ...loadSettings(), quizDockHidden: h });
   }
-  /** 손잡이를 끌기 시작한 높이 */
-  const dragFrom = useRef<number | null>(null);
-  const dragged = useRef(false);
+  /** 손잡이 끌기 (12/9 정민: 끄는 대로 판이 부드럽게 따라 움직이고, 놓으면 펼치거나 맨 아래로 붙는다) */
+  const drag = useRef<{ y: number; moved: boolean } | null>(null);
+  /** 끄는 동안 판 몸통이 줄어든(+)·늘어난 거리. null이면 끄는 중이 아님 */
+  const [pull, setPull] = useState<number | null>(null);
+  const bodyInner = useRef<HTMLDivElement>(null);
+  const [bodyH, setBodyH] = useState(0);
+  useEffect(() => {
+    const el = bodyInner.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBodyH(el.offsetHeight));
+    ro.observe(el);
+    setBodyH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, [!!session.current]);
   const question = currentQuestion(session);
   const graded = session.current;
   const [promptSide, answerSide] = DIRECTION_SIDES[question.ref.direction];
@@ -77,8 +88,11 @@ export default function QuizRunner({ session }: { session: Session }) {
     setSession(next.session);
   }
 
-  /** 숨긴 판의 [다음]: 맞히면 설정의 평가(기본 Good), 틀리거나 넘기면 Again. 오답노트 퀴즈는 원래대로 */
+  /** [다음]: 평가 판이 펼쳐져 있든 숨겨져 있든 맞히면 설정의 평가(기본 Good), 틀리거나 넘기면 Again. 오답노트 퀴즈는 원래대로 */
   const autoChoice: Rating | "" = graded?.correct && !isNote ? loadSettings().autoRating : "";
+
+  /** 지금 보이는 판 몸통 높이 (끄는 중이면 손가락을 따라간다) */
+  const shown = pull === null ? (hidden ? 0 : bodyH) : Math.min(bodyH, Math.max(0, (hidden ? 0 : bodyH) - pull));
 
   const handle = (
     <button
@@ -87,23 +101,36 @@ export default function QuizRunner({ session }: { session: Session }) {
       aria-label={hidden ? "평가 버튼 펼치기" : "평가 버튼 숨기기"}
       aria-expanded={!hidden}
       onPointerDown={(e) => {
-        dragFrom.current = e.clientY;
-        dragged.current = false;
+        drag.current = { y: e.clientY, moved: false };
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
-        if (dragFrom.current === null) return;
-        const dy = e.clientY - dragFrom.current;
-        if (Math.abs(dy) < 24) return;
-        dragged.current = true;
-        dragFrom.current = null;
-        setHidden(dy > 0);
+        const d = drag.current;
+        if (!d) return;
+        const dy = e.clientY - d.y;
+        if (!d.moved && Math.abs(dy) < 4) return;
+        d.moved = true;
+        setPull(dy);
       }}
-      onPointerUp={() => (dragFrom.current = null)}
-      onPointerCancel={() => (dragFrom.current = null)}
-      onClick={() => {
-        if (!dragged.current) setHidden(!hidden);
-        dragged.current = false;
+      onPointerUp={(e) => {
+        const d = drag.current;
+        drag.current = null;
+        if (!d) return;
+        if (!d.moved) {
+          setPull(null);
+          setHidden(!hidden);
+          return;
+        }
+        const dy = e.clientY - d.y;
+        setPull(null);
+        // 조금만 끌어도(판 높이의 1/4 또는 40px) 그 방향으로 끝까지 간다
+        const enough = Math.min(40, bodyH / 4);
+        if (!hidden && dy > enough) setHidden(true);
+        else if (hidden && dy < -enough) setHidden(false);
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        setPull(null);
       }}
     />
   );
@@ -111,7 +138,12 @@ export default function QuizRunner({ session }: { session: Session }) {
   return (
     <div className={graded ? `quiz graded${hidden ? " dock-hidden" : ""}` : "quiz"}>
       <div className="quiz-top">
-        <span className="muted small">
+        <span className="muted small quiz-where">
+          <button type="button" className="quiz-back" aria-label="그만하기" disabled={saving} onClick={() => setSession(null)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
           {isNote && "오답노트 · "}
           {question.example && "예문 빈칸 · "}
           {question.write && "쓰기 · "}
@@ -179,58 +211,41 @@ export default function QuizRunner({ session }: { session: Session }) {
         </section>
       )}
 
-      <div className={graded ? `quiz-dock${hidden ? " hidden" : ""}` : undefined}>
-        {graded && handle}
-        {graded && hidden ? (
-          <div className="after">
-            <button className="primary" disabled={saving} onClick={() => rate(autoChoice)}>
-              다음
-            </button>
+      {graded && (
+        <div className={`quiz-dock${hidden ? " hidden" : ""}${pull !== null ? " dragging" : ""}`}>
+          {handle}
+          <div className="dock-body" style={{ height: shown, opacity: bodyH ? shown / bodyH : 1 }} aria-hidden={hidden}>
+            <div ref={bodyInner} className="after">
+              {graded.correct && isNote ? null : graded.correct ? (
+                <>
+                  <p>얼마나 쉬웠나요?</p>
+                  <div className="ratings">
+                    {RATINGS.map((r) => (
+                      <button key={r.value} className={`rate ${r.value}`} disabled={saving || hidden} onClick={() => rate(r.value)}>
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p>
+                  정답: <b>{question.answers.join(", ")}</b>
+                </p>
+              )}
+            </div>
           </div>
-        ) : (
-          graded &&
-          (graded.correct && isNote ? (
-            // 오답노트 퀴즈는 평가 버튼이 없다 (정답은 Hard로 기록)
-            <div className="after">
-              <button className="primary" disabled={saving} onClick={() => rate("")}>
-                다음
-              </button>
-            </div>
-          ) : graded.correct ? (
-            <div className="after">
-              <p>얼마나 쉬웠나요?</p>
-              <div className="ratings">
-                {RATINGS.map((r) => (
-                  <button key={r.value} className={`rate ${r.value}`} disabled={saving} onClick={() => rate(r.value)}>
-                    {r.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="after">
-              <p>
-                정답: <b>{question.answers.join(", ")}</b>
-              </p>
-              <button className="primary" disabled={saving} onClick={() => rate("")}>
-                다음
-              </button>
-            </div>
-          ))
-        )}
 
-        {retry !== null && (
-          <button className="primary" disabled={saving} onClick={() => rate(retry)}>
-            다시 시도
-          </button>
-        )}
+          {retry !== null && (
+            <button className="primary" disabled={saving} onClick={() => rate(retry)}>
+              다시 시도
+            </button>
+          )}
 
-        {!(graded && hidden) && (
-          <button className="link stop" disabled={saving} onClick={() => setSession(null)}>
-            그만하기
+          <button className="link stop" disabled={saving} onClick={() => rate(autoChoice)}>
+            다음
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
