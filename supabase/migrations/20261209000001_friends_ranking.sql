@@ -68,6 +68,8 @@ begin
   if v_other is null then return 'not_found'; end if;
   if v_other = v_me then return 'self'; end if;
 
+  -- 두 사람이 동시에 서로 요청해도 한 번에 하나씩 처리한다(같은 쌍은 같은 잠금)
+  perform pg_advisory_xact_lock(hashtextextended(least(v_me, v_other)::text || greatest(v_me, v_other)::text, 0));
   select * into v_row from public.friendships
    where (requester = v_me and addressee = v_other) or (requester = v_other and addressee = v_me)
    for update;
