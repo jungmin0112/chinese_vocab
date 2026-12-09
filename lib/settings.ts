@@ -3,7 +3,6 @@
  */
 import { DIRECTIONS, type Direction, type Side } from "./types";
 import { DEFAULT_SENSITIVITY, type NoteSensitivity } from "./wrong-note";
-import { cleanHomeStats, DEFAULT_HOME_STATS, HOME_BARS, type HomeBar, type HomeStat } from "./home-widget";
 
 export interface Settings {
   noteSensitivity: NoteSensitivity;
@@ -33,10 +32,18 @@ export interface Settings {
   quizDockHidden: boolean;
   /** 평가 판을 숨겼을 때 맞힌 문제에 자동으로 매길 평가. 틀린 문제는 늘 Again (12/9 정민: 기본 Good) */
   autoRating: AutoRating;
-  /** 홈 오늘의 학습 카드의 진행 막대 (12/9 정민: 표시할 정보는 설정에서) */
-  homeBar: HomeBar;
-  /** 홈 오늘의 학습 카드의 숫자 칸, 고른 순서대로 최대 3개 */
-  homeStats: HomeStat[];
+  /** 아래 탭 순서: 홈(가운데)을 뺀 4개를 왼쪽부터. 끌어서 바꾼다 (12/9 정민: 기본은 퀴즈·오답노트 오른쪽) */
+  tabOrder: TabId[];
+}
+
+export type TabId = "quiz" | "notes" | "words" | "social";
+export const TAB_IDS: TabId[] = ["quiz", "notes", "words", "social"];
+export const DEFAULT_TAB_ORDER: TabId[] = ["words", "social", "quiz", "notes"];
+
+/** 저장된 탭 순서를 고친다: 4개가 한 번씩 다 있어야 하고, 아니면 기본 순서 */
+export function cleanTabOrder(v: unknown): TabId[] {
+  if (!Array.isArray(v) || v.length !== TAB_IDS.length) return DEFAULT_TAB_ORDER;
+  return TAB_IDS.every((id) => v.includes(id)) ? (v as TabId[]) : DEFAULT_TAB_ORDER;
 }
 
 export type AutoRating = "hard" | "good" | "easy";
@@ -98,14 +105,14 @@ export const DEFAULT_SETTINGS: Settings = {
   practicePartPass: DEFAULT_PRACTICE_PART_PASS,
   quizDockHidden: false,
   autoRating: "good",
-  homeBar: "review",
-  homeStats: DEFAULT_HOME_STATS,
+  tabOrder: DEFAULT_TAB_ORDER,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
 const side = (v: unknown): Side | null => (SIDES.includes(v as Side) ? (v as Side) : null);
 
 const KEY = "settings";
+export const SETTINGS_EVENT = "settings-change";
 
 interface Store {
   getItem(key: string): string | null;
@@ -151,8 +158,7 @@ export function loadSettings(store = defaultStore()): Settings {
       practicePartPass: clampNumber(s.practicePartPass, WRITE_PASS.min, WRITE_PASS.max, DEFAULT_PRACTICE_PART_PASS, WRITE_PASS.step),
       quizDockHidden: typeof s.quizDockHidden === "boolean" ? s.quizDockHidden : DEFAULT_SETTINGS.quizDockHidden,
       autoRating: AUTO_RATINGS.includes(s.autoRating) ? s.autoRating : DEFAULT_SETTINGS.autoRating,
-      homeBar: HOME_BARS.includes(s.homeBar) ? s.homeBar : DEFAULT_SETTINGS.homeBar,
-      homeStats: s.homeStats === undefined ? DEFAULT_SETTINGS.homeStats : cleanHomeStats(s.homeStats),
+      tabOrder: cleanTabOrder(s.tabOrder),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -165,4 +171,6 @@ export function saveSettings(settings: Settings, store = defaultStore()): void {
   } catch {
     // 무시
   }
+  // 같은 화면의 다른 부분(아래 탭 등)도 바로 바뀌도록 새 값을 함께 알린다. 저장에 실패해도 이번 실행에서는 맞춘다
+  if (typeof window !== "undefined") queueMicrotask(() => window.dispatchEvent(new CustomEvent<Settings>(SETTINGS_EVENT, { detail: settings })));
 }

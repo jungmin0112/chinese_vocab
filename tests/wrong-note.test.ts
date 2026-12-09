@@ -104,7 +104,7 @@ describe("설정 저장", () => {
     const { loadSettings, saveSettings, DEFAULT_SETTINGS } = await import("@/lib/settings");
     const store = mem();
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
-    const custom = { noteSensitivity: { again: false, hard: true }, noteDirections: ["hanzi_pinyin" as const], homeSlots: { from: "pinyin" as const, to: null }, theme: "system" as const, haptics: false, fakeChoices: false, speechSpeed: 1.5, exampleRatio: 0, writeRatio: 100, writeMaxStrokes: 12, quizWritePass: 75, practicePartPass: 30, quizDockHidden: true, autoRating: "easy" as const, homeBar: "progress" as const, homeStats: ["streak" as const, "week" as const] };
+    const custom = { noteSensitivity: { again: false, hard: true }, noteDirections: ["hanzi_pinyin" as const], homeSlots: { from: "pinyin" as const, to: null }, theme: "system" as const, haptics: false, fakeChoices: false, speechSpeed: 1.5, exampleRatio: 0, writeRatio: 100, writeMaxStrokes: 12, quizWritePass: 75, practicePartPass: 30, quizDockHidden: true, autoRating: "easy" as const, tabOrder: ["quiz" as const, "notes" as const, "words" as const, "social" as const] };
     saveSettings(custom, store);
     expect(loadSettings(store)).toEqual(custom);
     store.setItem("settings", JSON.stringify({ theme: "보라", haptics: "네", quizDockHidden: 1, autoRating: "again" }));

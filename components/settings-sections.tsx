@@ -9,16 +9,17 @@ import DirectionSlots from "@/components/direction-slots";
 import DirectionToggles, { useTableDirections } from "@/components/table-view-picker";
 import { useSettings } from "@/components/use-settings";
 import { directionsOfSlots } from "@/lib/session-store";
-import { AUTO_RATINGS, RATIO, SPEECH_SPEED, THEMES, WRITE_PASS, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
+import { DEFAULT_TAB_ORDER, AUTO_RATINGS, RATIO, SPEECH_SPEED, THEMES, WRITE_PASS, WRITE_STROKES, type Settings, type Theme } from "@/lib/settings";
 import { canVibrate, HAPTIC } from "@/lib/haptics";
 import { speakChinese } from "@/lib/speech";
 import { DIRECTION_LABELS } from "@/lib/quiz";
 import { APP_VERSION, CREDITS, REPO_URL } from "@/lib/app-info";
 import { PracticeWriteTry, QuizWriteTry } from "@/components/write-try";
-import { HOME_BAR_LABELS, HOME_STAT_INFO, HOME_STAT_MAX, HOME_STATS, toggleHomeStat } from "@/lib/home-widget";
+import TabOrderPicker from "@/components/tab-order-picker";
 
-export type SectionId = "theme" | "home-quiz" | "home-widget" | "choices" | "formats" | "rating" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
+export type SectionId = "theme" | "home-screen" | "choices" | "formats" | "rating" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
 
+const TAB_NAME: Record<string, string> = { quiz: "퀴즈", notes: "오답노트", words: "단어", social: "소셜" };
 const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
 const strokeText = (v: number) => (v >= WRITE_STROKES.max ? "제한 없음" : `${v}획 이하`);
 
@@ -30,8 +31,7 @@ const GRAY = "#8e8e93";
 
 const ICONS: Record<SectionId, { color: string; path: React.ReactNode }> = {
   theme: { color: GREEN, path: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></> },
-  "home-quiz": { color: GREEN, path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
-  "home-widget": { color: GREEN, path: <><rect x="4" y="5" width="16" height="14" rx="3" /><path d="M8 10h8M8 14h3M13 14h3" /></> },
+  "home-screen": { color: GREEN, path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
   choices: { color: BLUE, path: <><rect x="4" y="5" width="16" height="4" rx="1.5" /><rect x="4" y="15" width="16" height="4" rx="1.5" /></> },
   formats: { color: BLUE, path: <path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" /> },
   rating: { color: BLUE, path: <><path d="M4 7h16M4 12h16" /><path d="M8 16l4 4 4-4" /></> },
@@ -54,7 +54,7 @@ export function SectionIcon({ id }: { id: SectionId }) {
 }
 
 export const GROUPS: { title: string; ids: SectionId[] }[] = [
-  { title: "홈 화면", ids: ["theme", "home-quiz", "home-widget"] },
+  { title: "홈 화면", ids: ["theme", "home-screen"] },
   { title: "퀴즈", ids: ["choices", "formats", "rating", "write-sens", "note-sens", "haptics"] },
   { title: "단어 관리", ids: ["word-table", "note-table", "speech"] },
 ];
@@ -66,19 +66,14 @@ const dirList = (ds: readonly string[], all: number) =>
 
 export const SECTIONS: Record<SectionId, { title: string; summary: (s: Settings, tableDirs: string[]) => string; Body: () => React.ReactNode }> = {
   theme: { title: "화면 모드", summary: (s) => THEME_NAME[s.theme], Body: ThemeBody },
-  "home-quiz": {
-    title: "홈 퀴즈 방향",
+  "home-screen": {
+    title: "홈 화면",
     summary: (s) => {
       const ds = directionsOfSlots(s.homeSlots);
-      return ds.length === 1 ? DIRECTION_LABELS[ds[0]] : `${ds.length}방향 섞기`;
+      const dir = ds.length === 1 ? DIRECTION_LABELS[ds[0]] : `${ds.length}방향 섞기`;
+      return `${dir} · 탭 ${s.tabOrder.slice(0, 2).map((t) => TAB_NAME[t]).join("·")} | 홈 | ${s.tabOrder.slice(2).map((t) => TAB_NAME[t]).join("·")}`;
     },
-    Body: HomeQuizBody,
-  },
-  "home-widget": {
-    title: "오늘의 학습 카드",
-    summary: (s) =>
-      [s.homeBar === "off" ? "막대 끔" : HOME_BAR_LABELS[s.homeBar], ...s.homeStats.map((x) => HOME_STAT_INFO[x].label)].join(" · "),
-    Body: HomeWidgetBody,
+    Body: HomeScreenBody,
   },
   choices: { title: "보기", summary: (s) => `가짜 보기 ${s.fakeChoices ? "켬" : "끔"}`, Body: ChoicesBody },
   formats: {
@@ -212,11 +207,29 @@ function ThemeBody() {
   );
 }
 
-function HomeQuizBody() {
+function TabLayoutPart() {
+  const [settings, update] = useSettings();
+  const isDefault = settings.tabOrder.join() === DEFAULT_TAB_ORDER.join();
+  return (
+    <section className="settings-group">
+      <h2>아래 탭 배치</h2>
+      <p className="settings-desc">탭을 끌어서 다른 자리에 놓으면 서로 바뀝니다. 탭 하나를 누르고 다른 탭을 눌러도 바뀝니다. 홈은 늘 가운데에 있습니다.</p>
+      <TabOrderPicker order={settings.tabOrder} onChange={(tabOrder) => update({ tabOrder })} />
+      {!isDefault && (
+        <button type="button" className="link to-reset" onClick={() => update({ tabOrder: DEFAULT_TAB_ORDER })}>
+          기본 배치로 (단어·소셜 | 홈 | 퀴즈·오답노트)
+        </button>
+      )}
+    </section>
+  );
+}
+
+function HomeQuizPart() {
   const [settings, update] = useSettings();
   return (
     <section className="settings-group">
-      <p className="settings-desc">홈 [기본 퀴즈]·[신규 단어 퀴즈]의 방향입니다. 빈칸은 랜덤이고, 퀴즈 탭의 방향과는 따로 저장합니다.</p>
+      <h2>퀴즈 방향</h2>
+      <p className="settings-desc">홈 [기본 퀴즈]·[신규 단어]의 방향입니다. 빈칸은 랜덤이고, 퀴즈 탭의 방향과는 따로 저장합니다.</p>
       <DirectionSlots
         slots={settings.homeSlots}
         count={directionsOfSlots(settings.homeSlots).length}
@@ -226,65 +239,11 @@ function HomeQuizBody() {
   );
 }
 
-function HomeWidgetBody() {
-  const [settings, update] = useSettings();
-  const barOn = settings.homeBar !== "off";
-  const picked = settings.homeStats;
+function HomeScreenBody() {
   return (
     <>
-      <section className="settings-group">
-        <p className="settings-desc">홈 맨 위 오늘의 학습 카드에 보일 정보를 고릅니다.</p>
-        <div className="setting-list">
-          <Switch
-            label="진행 막대"
-            desc={settings.homeBar === "progress" ? "한 번 이상 배운 카드 / 전체 카드" : "오늘 푼 복습 카드 / 오늘 복습할 카드"}
-            on={barOn}
-            onChange={(on) => update({ homeBar: on ? "review" : "off" })}
-          />
-          {barOn && (
-            <div className="seg-pick" role="radiogroup" aria-label="진행 막대 내용">
-              {(["review", "progress"] as const).map((b) => (
-                <button key={b} role="radio" aria-checked={settings.homeBar === b} className={settings.homeBar === b ? "on" : ""} onClick={() => update({ homeBar: b })}>
-                  {HOME_BAR_LABELS[b]}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-      <section className="settings-group">
-        <p className="settings-desc">
-          숫자 칸 <b className="pick-count">{picked.length}개 선택됨</b> · 최대 {HOME_STAT_MAX}개. 고른 순서대로 왼쪽부터 보입니다.
-        </p>
-        <div className="setting-list check-list">
-          {HOME_STATS.map((st) => {
-            const on = picked.includes(st);
-            const full = !on && picked.length >= HOME_STAT_MAX;
-            return (
-              <button
-                key={st}
-                role="checkbox"
-                aria-checked={on}
-                disabled={full}
-                className={`check-row${on ? " on" : ""}`}
-                onClick={() => update({ homeStats: toggleHomeStat(picked, st) })}
-              >
-                <span className="setting-text">
-                  <span>{HOME_STAT_INFO[st].label}</span>
-                  <span className="muted small">{HOME_STAT_INFO[st].desc}</span>
-                </span>
-                <span className="check-box" aria-hidden="true">
-                  {on && (
-                    <svg viewBox="0 0 24 24">
-                      <path d="M5 12l5 5 9-10" />
-                    </svg>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <HomeQuizPart />
+      <TabLayoutPart />
     </>
   );
 }
