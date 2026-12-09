@@ -17,7 +17,7 @@ import { APP_VERSION, CREDITS, REPO_URL } from "@/lib/app-info";
 import { PracticeWriteTry, QuizWriteTry } from "@/components/write-try";
 import TabOrderPicker from "@/components/tab-order-picker";
 
-export type SectionId = "theme" | "home-quiz" | "tab-hand" | "choices" | "formats" | "rating" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
+export type SectionId = "theme" | "home-screen" | "choices" | "formats" | "rating" | "write-sens" | "note-sens" | "haptics" | "word-table" | "note-table" | "speech" | "about";
 
 const TAB_NAME: Record<string, string> = { quiz: "퀴즈", notes: "오답노트", words: "단어", social: "소셜" };
 const THEME_NAME: Record<Theme, string> = { light: "라이트", dark: "다크", system: "기기 설정 따르기" };
@@ -31,8 +31,7 @@ const GRAY = "#8e8e93";
 
 const ICONS: Record<SectionId, { color: string; path: React.ReactNode }> = {
   theme: { color: GREEN, path: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></> },
-  "home-quiz": { color: GREEN, path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
-  "tab-hand": { color: GREEN, path: <><rect x="3" y="14" width="18" height="6" rx="2" /><path d="M8 9h8M13 6l3 3-3 3" /></> },
+  "home-screen": { color: GREEN, path: <path d="M4 11 12 4l8 7M6 10v9h12v-9" /> },
   choices: { color: BLUE, path: <><rect x="4" y="5" width="16" height="4" rx="1.5" /><rect x="4" y="15" width="16" height="4" rx="1.5" /></> },
   formats: { color: BLUE, path: <path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" /> },
   rating: { color: BLUE, path: <><path d="M4 7h16M4 12h16" /><path d="M8 16l4 4 4-4" /></> },
@@ -55,7 +54,7 @@ export function SectionIcon({ id }: { id: SectionId }) {
 }
 
 export const GROUPS: { title: string; ids: SectionId[] }[] = [
-  { title: "홈 화면", ids: ["theme", "home-quiz", "tab-hand"] },
+  { title: "홈 화면", ids: ["theme", "home-screen"] },
   { title: "퀴즈", ids: ["choices", "formats", "rating", "write-sens", "note-sens", "haptics"] },
   { title: "단어 관리", ids: ["word-table", "note-table", "speech"] },
 ];
@@ -67,18 +66,14 @@ const dirList = (ds: readonly string[], all: number) =>
 
 export const SECTIONS: Record<SectionId, { title: string; summary: (s: Settings, tableDirs: string[]) => string; Body: () => React.ReactNode }> = {
   theme: { title: "화면 모드", summary: (s) => THEME_NAME[s.theme], Body: ThemeBody },
-  "home-quiz": {
-    title: "홈 퀴즈 방향",
+  "home-screen": {
+    title: "홈 화면",
     summary: (s) => {
       const ds = directionsOfSlots(s.homeSlots);
-      return ds.length === 1 ? DIRECTION_LABELS[ds[0]] : `${ds.length}방향 섞기`;
+      const dir = ds.length === 1 ? DIRECTION_LABELS[ds[0]] : `${ds.length}방향 섞기`;
+      return `${dir} · 탭 ${s.tabOrder.slice(0, 2).map((t) => TAB_NAME[t]).join("·")} | 홈 | ${s.tabOrder.slice(2).map((t) => TAB_NAME[t]).join("·")}`;
     },
-    Body: HomeQuizBody,
-  },
-  "tab-hand": {
-    title: "아래 탭 배치",
-    summary: (s) => `${s.tabOrder.slice(0, 2).map((t) => TAB_NAME[t]).join("·")} | 홈 | ${s.tabOrder.slice(2).map((t) => TAB_NAME[t]).join("·")}`,
-    Body: TabHandBody,
+    Body: HomeScreenBody,
   },
   choices: { title: "보기", summary: (s) => `가짜 보기 ${s.fakeChoices ? "켬" : "끔"}`, Body: ChoicesBody },
   formats: {
@@ -212,11 +207,12 @@ function ThemeBody() {
   );
 }
 
-function TabHandBody() {
+function TabLayoutPart() {
   const [settings, update] = useSettings();
   const isDefault = settings.tabOrder.join() === DEFAULT_TAB_ORDER.join();
   return (
     <section className="settings-group">
+      <h2>아래 탭 배치</h2>
       <p className="settings-desc">탭을 끌어서 다른 자리에 놓으면 서로 바뀝니다. 탭 하나를 누르고 다른 탭을 눌러도 바뀝니다. 홈은 늘 가운데에 있습니다.</p>
       <TabOrderPicker order={settings.tabOrder} onChange={(tabOrder) => update({ tabOrder })} />
       {!isDefault && (
@@ -228,17 +224,27 @@ function TabHandBody() {
   );
 }
 
-function HomeQuizBody() {
+function HomeQuizPart() {
   const [settings, update] = useSettings();
   return (
     <section className="settings-group">
-      <p className="settings-desc">홈 [기본 퀴즈]·[신규 단어 퀴즈]의 방향입니다. 빈칸은 랜덤이고, 퀴즈 탭의 방향과는 따로 저장합니다.</p>
+      <h2>퀴즈 방향</h2>
+      <p className="settings-desc">홈 [기본 퀴즈]·[신규 단어]의 방향입니다. 빈칸은 랜덤이고, 퀴즈 탭의 방향과는 따로 저장합니다.</p>
       <DirectionSlots
         slots={settings.homeSlots}
         count={directionsOfSlots(settings.homeSlots).length}
         onChange={(homeSlots) => update({ homeSlots })}
       />
     </section>
+  );
+}
+
+function HomeScreenBody() {
+  return (
+    <>
+      <HomeQuizPart />
+      <TabLayoutPart />
+    </>
   );
 }
 

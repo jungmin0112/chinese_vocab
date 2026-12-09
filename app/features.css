@@ -569,7 +569,7 @@ a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; 
 /* 아래 탭 가운데 홈 동그라미 (12/9 정민) */
 .tab.tab-home { justify-content: center; overflow: visible; }
 .home-circle {
-  width: 66px; height: 66px; margin-top: -30px; border-radius: 50%; display: grid; place-items: center;
+  width: 66px; height: 66px; margin-top: -12px; border-radius: 50%; display: grid; place-items: center;
   background: var(--bg); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); color: #afafaf;
   transition: transform 0.12s;
 }
