@@ -28,7 +28,14 @@ export interface Settings {
   quizWritePass: number;
   /** 단어 카드 쓰기 연습: 부수(부분) 하나가 이 % 이상 닮으면 정자로 바꾼다 */
   practicePartPass: number;
+  /** 퀴즈 채점 뒤 평가 버튼 판을 내려 숨김 (12/9 정민: 손잡이를 내려 숨기면 다음 문제에서도 숨긴 채로) */
+  quizDockHidden: boolean;
+  /** 평가 판을 숨겼을 때 맞힌 문제에 자동으로 매길 평가. 틀린 문제는 늘 Again (12/9 정민: 기본 Good) */
+  autoRating: AutoRating;
 }
+
+export type AutoRating = "hard" | "good" | "easy";
+export const AUTO_RATINGS: AutoRating[] = ["hard", "good", "easy"];
 
 /** 손글씨 기준 % 슬라이더 범위 */
 export const WRITE_PASS = { min: 20, max: 90, step: 5 };
@@ -84,6 +91,8 @@ export const DEFAULT_SETTINGS: Settings = {
   writeMaxStrokes: WRITE_STROKES.max,
   quizWritePass: DEFAULT_QUIZ_WRITE_PASS,
   practicePartPass: DEFAULT_PRACTICE_PART_PASS,
+  quizDockHidden: false,
+  autoRating: "good",
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -133,6 +142,8 @@ export function loadSettings(store = defaultStore()): Settings {
       writeMaxStrokes: clampNumber(s.writeMaxStrokes, WRITE_STROKES.min, WRITE_STROKES.max, WRITE_STROKES.max, WRITE_STROKES.step),
       quizWritePass: clampNumber(s.quizWritePass, WRITE_PASS.min, WRITE_PASS.max, DEFAULT_QUIZ_WRITE_PASS, WRITE_PASS.step),
       practicePartPass: clampNumber(s.practicePartPass, WRITE_PASS.min, WRITE_PASS.max, DEFAULT_PRACTICE_PART_PASS, WRITE_PASS.step),
+      quizDockHidden: typeof s.quizDockHidden === "boolean" ? s.quizDockHidden : DEFAULT_SETTINGS.quizDockHidden,
+      autoRating: AUTO_RATINGS.includes(s.autoRating) ? s.autoRating : DEFAULT_SETTINGS.autoRating,
     };
   } catch {
     return DEFAULT_SETTINGS;

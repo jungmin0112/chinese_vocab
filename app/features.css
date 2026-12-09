@@ -211,17 +211,29 @@ button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size:
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 34px);
   mask-image: linear-gradient(to bottom, transparent 0, #000 34px);
 }
-/* 경계 표지: 단어 카드와 버튼 판 사이의 작은 손잡이 막대 (12/9 정민 그림) */
-.quiz-dock::after {
-  content: ""; position: absolute; top: 26px; left: 50%; transform: translateX(-50%);
-  width: 44px; height: 5px; border-radius: 999px;
+/* 경계 표지: 단어 카드와 버튼 판 사이의 작은 손잡이 막대 (12/9 정민 그림).
+   12/9 정민: 손잡이를 아래로 내리면 판을 숨기고([다음]만 남음), 올리거나 누르면 다시 펼친다 */
+button.dock-handle {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  width: 88px; height: 32px; min-height: 0; padding: 0; margin: 0; max-width: none;
+  background: transparent; border: 0; box-shadow: none; touch-action: none; cursor: grab;
+}
+button.dock-handle::after {
+  content: ""; position: absolute; left: 22px; right: 22px; top: 14px; height: 5px; border-radius: 999px;
   background: color-mix(in srgb, var(--fg) 35%, transparent);
 }
+button.dock-handle:active { transform: translateX(-50%); }
+.quiz-dock .after { animation: dock-in 0.22s ease; }
+@keyframes dock-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.quiz.graded.dock-hidden { padding-bottom: 130px; }
 .quiz-dock > * { max-width: 528px; margin-left: auto; margin-right: auto; }
 .quiz-dock .after { margin-top: 0; }
 .quiz-dock .after p { margin: 0 0 8px; text-align: center; }
 .quiz-dock .ratings { grid-template-columns: repeat(4, 1fr); }
 .quiz-dock .ratings button { padding-left: 4px; padding-right: 4px; }
+.seg-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 8px; }
+.seg-row .seg { min-height: 40px; padding: 6px; font-size: 16px; }
+.seg-row .seg.on { border-color: currentColor; background: color-mix(in srgb, currentColor 12%, var(--card, var(--bg))); box-shadow: 0 4px 0 color-mix(in srgb, currentColor 45%, transparent); }
 .quiz-dock .stop { margin-top: 6px; padding: 6px; min-height: 36px; background: transparent; border: 0; }
 
 /* 단어 카드 쓰기 연습 (20절) */
