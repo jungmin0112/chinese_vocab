@@ -276,7 +276,7 @@ button.cell-fade {
   background: transparent; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
 }
 button.cell-fade[hidden] { display: none; }
-.cell-strip:has(.cell-pager) > button.cell-fade { bottom: 15px; }
+.cell-strip:has(.cell-pager) > button.cell-fade { bottom: 19px; }
 button.cell-fade.left { left: 0; -webkit-mask-image: linear-gradient(to right, #000 40%, transparent); mask-image: linear-gradient(to right, #000 40%, transparent); }
 button.cell-fade.right { right: 0; -webkit-mask-image: linear-gradient(to left, #000 40%, transparent); mask-image: linear-gradient(to left, #000 40%, transparent); }
 button.cell-fade:active { transform: none; }
@@ -377,7 +377,7 @@ h1.board-post-title { color: var(--fg); font-size: 24px; margin: 14px 0 6px; wor
 .write-pad.erasing, .practice-box.erasing { cursor: cell; }
 .practice-box.erasing, canvas.write-pad.erasing { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
 
-.cell-pager { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 4px 0 2px; }
+.cell-pager { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 8px 0 2px; }
 button.pager-dot {
   width: 9px; height: 9px; min-height: 0; padding: 0; border: 0; border-radius: 999px;
   background: color-mix(in srgb, var(--fg) 25%, transparent); box-shadow: none;
