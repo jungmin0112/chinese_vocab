@@ -569,7 +569,7 @@ a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; 
 /* 아래 탭 가운데 홈 동그라미 (12/9 정민) */
 .tab.tab-home { justify-content: flex-start; overflow: visible; }
 .home-circle {
-  width: 66px; height: 66px; margin-top: -28.5px; border-radius: 50%; display: grid; place-items: center;
+  width: 66px; height: 66px; margin-top: -27.5px; border-radius: 50%; display: grid; place-items: center;
   background: var(--bg); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); color: #afafaf;
   transition: transform 0.12s;
 }
@@ -589,7 +589,7 @@ a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; 
 .rank-board.small .podium-value { font-size: 15px; }
 
 /* 아래 탭 막대를 두껍게, 홈 동그라미는 크게 (12/9 정민) */
-.tabbar .tab:not(.tab-home) { padding: 6px 0 1px; gap: 3px; }
+.tabbar .tab:not(.tab-home) { padding: 6px 0 2px; gap: 3px; }
 
 /* 홈 시안 C (12/9 정민): 프로필·제목·불꽃·톱니 한 줄, 초록 카드, 버튼 3개 한 줄, 단상, 오늘의 단어 목록 */
 .home-top { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0 0; padding-right: 44px; }
