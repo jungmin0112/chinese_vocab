@@ -402,8 +402,8 @@ export default function StrokeStage({
   const [mounted, setMounted] = useState<Record<StrokeMode, boolean>>({ order: true, practice: initialMode === "practice", trace: initialMode === "trace" });
   /** 맨 왼쪽에 보이는 칸 */
   const [first, setFirst] = useState(0);
-  /** 칸마다 고른 도구 (연필·지우개) */
-  const [tools, setTools] = useState<Record<number, PenTool>>({});
+  /** 연필·지우개 (12/9 정민: 한곳에 모아 모든 칸에 같이 쓴다) */
+  const [tool, setTool] = useState<PenTool>("pen");
   const [rounds, setRounds] = useState({ practice: 0, trace: 0 });
   type WriteMode = "practice" | "trace";
   const ink = useRef<Record<WriteMode, Record<number, Pt[][]>>>({ practice: {}, trace: {} });
@@ -431,7 +431,7 @@ export default function StrokeStage({
     writers.current = chars.map(() => undefined);
     played.current = -1;
     setFirst(0);
-    setTools({});
+    setTool("pen");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -513,7 +513,7 @@ export default function StrokeStage({
                 char={c}
                 size={size}
                 trace={m === "trace"}
-                tool={tools[i] ?? "pen"}
+                tool={tool}
                 onChange={(st) => {
                   ink.current[m][i] = st;
                   // 채점 뒤 다시 쓰면 그 글자 점수는 지운다
@@ -525,7 +525,6 @@ export default function StrokeStage({
         )}
         {mode !== "order" && (
           <div className="cell-foot">
-            <PenTools tool={tools[i] ?? "pen"} onChange={(t) => setTools((all) => ({ ...all, [i]: t }))} />
             <span className="practice-result">{score === undefined ? " " : score === null ? "–" : `${score}%`}</span>
           </div>
         )}
@@ -547,7 +546,8 @@ export default function StrokeStage({
       <p className="muted small stroke-hint">{HINT[mode]}</p>
       {mode !== "order" && (
         <div className="practice-bar">
-          <span className="small">{average !== null && chars.length > 1 ? `평균 ${average}%` : ""}</span>
+          <PenTools tool={tool} onChange={setTool} />
+          <span className="small practice-avg">{average !== null && chars.length > 1 ? `평균 ${average}%` : ""}</span>
           <div className="practice-actions">
             <button type="button" className="small" onClick={restart}>
               다시 쓰기

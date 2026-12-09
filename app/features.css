@@ -205,9 +205,9 @@ button.write-clear { width: 100%; min-height: 34px; padding: 4px 6px; font-size:
 }
 .quiz-dock::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  /* 12/9 정민: 투명도 낮추고 블러 세게 */
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  /* 12/9 정민: 블러가 너무 세다 → 더 투명하게 */
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 34px);
   mask-image: linear-gradient(to bottom, transparent 0, #000 34px);
 }
@@ -366,10 +366,11 @@ h1.board-post-title { color: var(--fg); font-size: 24px; margin: 14px 0 6px; wor
 .board-avatar.locked .board-lock { width: 20px; height: 20px; }
 
 /* 12/9 정민: 쓰기 칸 아래 연필·지우개 아이콘 (칸마다), 슬라이드 표시 */
-.cell-foot { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; }
-.cell-foot .practice-result { margin-left: auto; }
+.cell-foot { display: flex; align-items: center; justify-content: flex-end; width: 100%; min-height: 24px; }
 .pen-tools { display: flex; gap: 4px; }
-.write-cell > .pen-tools { align-self: flex-start; }
+/* 12/9 정민: 연필·지우개는 칸 아래가 아니라 한곳(칸 줄 아래 막대 왼쪽)에 모은다 */
+.practice-bar .practice-avg { flex: 1; }
+.pen-row { display: flex; margin-top: 8px; }
 .icon-btn.pen-tool { width: 34px; height: 34px; min-height: 34px; border-radius: 10px; color: var(--muted); transition: background-color 0.15s, color 0.15s; }
 .icon-btn.pen-tool.on { color: var(--accent-dark, var(--accent)); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .icon-btn.pen-tool .icon { width: 20px; height: 20px; }

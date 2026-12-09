@@ -1,6 +1,6 @@
 "use client";
 
-/** 쓰기 칸 아래 연필·지우개 아이콘 (12/9 정민: 버튼 대신 아이콘, 칸마다 따로 고른다) */
+/** 연필·지우개 아이콘 (12/9 정민: 버튼 대신 아이콘. 칸마다 두지 않고 한곳에 모아 모든 칸에 같이 쓴다) */
 import { EraserIcon, PencilIcon } from "@/components/icons";
 import type { PenTool } from "@/lib/erase";
 

@@ -34,8 +34,8 @@ export default function WriteAnswer({
   const [strokes, setStrokes] = useState<Stroke[][]>(() => chars.map(() => []));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  /** 칸마다 고른 도구 (12/9 정민: 연필·지우개 아이콘) */
-  const [tools, setTools] = useState<Record<number, PenTool>>({});
+  /** 연필·지우개 (12/9 정민: 한곳에 모아 모든 칸에 같이 쓴다) */
+  const [tool, setTool] = useState<PenTool>("pen");
   const [similarity, setSimilarity] = useState<number | null>(null);
   const key = chars.join("");
 
@@ -88,15 +88,17 @@ export default function WriteAnswer({
               strokes={strokes[i] ?? []}
               disabled={!!graded || busy}
               label={`${i + 1}번째 글자 쓰는 칸`}
-              tool={tools[i] ?? "pen"}
+              tool={tool}
               onChange={(s) => setStrokes((all) => all.map((x, j) => (j === i ? s : x)))}
             />
-            {!graded && (
-              <PenTools disabled={busy} tool={tools[i] ?? "pen"} onChange={(t) => setTools((all) => ({ ...all, [i]: t }))} />
-            )}
           </div>
         )}
       />
+      {!graded && (
+        <div className="pen-row">
+          <PenTools disabled={busy} tool={tool} onChange={setTool} />
+        </div>
+      )}
       {failed && <div className="error">글씨 인식을 불러오지 못했습니다. 다시 눌러 주십시오.</div>}
       {graded ? (
         <p className="write-guess muted">

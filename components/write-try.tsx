@@ -67,7 +67,7 @@ export function QuizWriteTry() {
   const chars = sample ? [...sample.hanzi] : [];
   const [strokes, setStrokes] = useState<Stroke[][]>([]);
   const [result, setResult] = useState<{ sims: (number | null)[]; pass: number } | null>(null);
-  const [tools, setTools] = useState<Record<number, PenTool>>({});
+  const [tool, setTool] = useState<PenTool>("pen");
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -80,7 +80,7 @@ export function QuizWriteTry() {
   useEffect(() => {
     setStrokes(chars.map(() => []));
     setResult(null);
-    setTools({});
+    setTool("pen");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sample?.hanzi]);
 
@@ -107,21 +107,21 @@ export function QuizWriteTry() {
                   size={size}
                   strokes={strokes[i] ?? []}
                   label={`${i + 1}번째 글자 쓰는 칸`}
-                  tool={tools[i] ?? "pen"}
+                  tool={tool}
                   onChange={(s) => {
                     setStrokes((all) => all.map((x, j) => (j === i ? s : x)));
                     setResult(null);
                   }}
                 />
                 <div className="cell-foot">
-                  <PenTools tool={tools[i] ?? "pen"} onChange={(t) => setTools((all) => ({ ...all, [i]: t }))} />
                   <span className="practice-result">{result ? (result.sims[i] === null ? "–" : `${result.sims[i]}%`) : " "}</span>
                 </div>
               </div>
             )}
           />
           <div className="practice-bar">
-            <span className="small">
+            <PenTools tool={tool} onChange={setTool} />
+            <span className="small practice-avg">
               {result && known.length > 0 && `${correct ? "정답" : "오답"} (기준 ${result.pass}%)`}
             </span>
             <div className="practice-actions">
