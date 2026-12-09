@@ -3,6 +3,7 @@
  */
 import { DIRECTIONS, type Direction, type Side } from "./types";
 import { DEFAULT_SENSITIVITY, type NoteSensitivity } from "./wrong-note";
+import { cleanHomeStats, DEFAULT_HOME_STATS, HOME_BARS, type HomeBar, type HomeStat } from "./home-widget";
 
 export interface Settings {
   noteSensitivity: NoteSensitivity;
@@ -32,6 +33,10 @@ export interface Settings {
   quizDockHidden: boolean;
   /** 평가 판을 숨겼을 때 맞힌 문제에 자동으로 매길 평가. 틀린 문제는 늘 Again (12/9 정민: 기본 Good) */
   autoRating: AutoRating;
+  /** 홈 오늘의 학습 카드의 진행 막대 (12/9 정민: 표시할 정보는 설정에서) */
+  homeBar: HomeBar;
+  /** 홈 오늘의 학습 카드의 숫자 칸, 고른 순서대로 최대 3개 */
+  homeStats: HomeStat[];
 }
 
 export type AutoRating = "hard" | "good" | "easy";
@@ -93,6 +98,8 @@ export const DEFAULT_SETTINGS: Settings = {
   practicePartPass: DEFAULT_PRACTICE_PART_PASS,
   quizDockHidden: false,
   autoRating: "good",
+  homeBar: "review",
+  homeStats: DEFAULT_HOME_STATS,
 };
 
 const SIDES: Side[] = ["hanzi", "pinyin", "meaning"];
@@ -144,6 +151,8 @@ export function loadSettings(store = defaultStore()): Settings {
       practicePartPass: clampNumber(s.practicePartPass, WRITE_PASS.min, WRITE_PASS.max, DEFAULT_PRACTICE_PART_PASS, WRITE_PASS.step),
       quizDockHidden: typeof s.quizDockHidden === "boolean" ? s.quizDockHidden : DEFAULT_SETTINGS.quizDockHidden,
       autoRating: AUTO_RATINGS.includes(s.autoRating) ? s.autoRating : DEFAULT_SETTINGS.autoRating,
+      homeBar: HOME_BARS.includes(s.homeBar) ? s.homeBar : DEFAULT_SETTINGS.homeBar,
+      homeStats: s.homeStats === undefined ? DEFAULT_SETTINGS.homeStats : cleanHomeStats(s.homeStats),
     };
   } catch {
     return DEFAULT_SETTINGS;
