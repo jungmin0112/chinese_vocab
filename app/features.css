@@ -579,7 +579,7 @@ a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; 
 .rank-board.small .podium-value { font-size: 15px; }
 
 /* 홈 최종 시안 F (12/9 정민): 아래 탭 막대를 두껍게, 홈 동그라미는 크게 */
-.tabbar .tab:not(.tab-home) { padding: 12px 0 14px; gap: 3px; }
+.tabbar .tab:not(.tab-home) { padding: 12px 0 8px; gap: 3px; }
 
 .home-top { display: flex; align-items: center; height: 44px; margin: 2px 0 0; padding-right: 48px; }
 .home-top .home-avatar { flex: none; width: 40px; height: 40px; display: block; }
