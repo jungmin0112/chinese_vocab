@@ -168,9 +168,9 @@ export function loadSettings(store = defaultStore()): Settings {
 export function saveSettings(settings: Settings, store = defaultStore()): void {
   try {
     store?.setItem(KEY, JSON.stringify(settings));
-    // 같은 화면의 다른 부분(아래 탭 등)도 바로 바뀌도록 알린다
-    if (typeof window !== "undefined") queueMicrotask(() => window.dispatchEvent(new Event(SETTINGS_EVENT)));
   } catch {
     // 무시
   }
+  // 같은 화면의 다른 부분(아래 탭 등)도 바로 바뀌도록 새 값을 함께 알린다. 저장에 실패해도 이번 실행에서는 맞춘다
+  if (typeof window !== "undefined") queueMicrotask(() => window.dispatchEvent(new CustomEvent<Settings>(SETTINGS_EVENT, { detail: settings })));
 }

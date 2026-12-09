@@ -9,7 +9,7 @@ export function useSettings(): [Settings, (patch: Partial<Settings>) => void] {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   useEffect(() => {
     setSettings(loadSettings());
-    const sync = () => setSettings(loadSettings());
+    const sync = (e: Event) => setSettings((e as CustomEvent<Settings>).detail ?? loadSettings());
     window.addEventListener(SETTINGS_EVENT, sync);
     return () => window.removeEventListener(SETTINGS_EVENT, sync);
   }, []);
