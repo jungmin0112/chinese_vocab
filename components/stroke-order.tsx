@@ -523,9 +523,9 @@ export default function StrokeStage({
             </div>
           ) : null,
         )}
-        {mode !== "order" && (
+        {mode !== "order" && score !== undefined && (
           <div className="cell-foot">
-            <span className="practice-result">{score === undefined ? " " : score === null ? "–" : `${score}%`}</span>
+            <span className="practice-result">{score === null ? "–" : `${score}%`}</span>
           </div>
         )}
       </div>

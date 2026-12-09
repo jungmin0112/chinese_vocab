@@ -113,9 +113,11 @@ export function QuizWriteTry() {
                     setResult(null);
                   }}
                 />
-                <div className="cell-foot">
-                  <span className="practice-result">{result ? (result.sims[i] === null ? "–" : `${result.sims[i]}%`) : " "}</span>
-                </div>
+                {result && (
+                  <div className="cell-foot">
+                    <span className="practice-result">{result.sims[i] === null ? "–" : `${result.sims[i]}%`}</span>
+                  </div>
+                )}
               </div>
             )}
           />
