@@ -19,6 +19,8 @@ import { scoreCharacter, type Pt } from "@/lib/stroke-score";
 import { loadSettings } from "@/lib/settings";
 import { writeBoxSize } from "@/lib/write-box";
 import CellStrip from "@/components/cell-strip";
+import PenTools from "@/components/pen-tools";
+import { eraserRadius, hitStrokes, type PenTool } from "@/lib/erase";
 import { loadChar, toData as toDataIn, type CharData } from "@/lib/stroke-data";
 
 
@@ -137,11 +139,14 @@ function WriteBox({
   size,
   trace,
   onChange,
+  tool = "pen",
 }: {
   char: string;
   size: number;
   trace: boolean;
   onChange: (strokes: Pt[][]) => void;
+  /** 지우개면 닿은 획을 지운다 (12/9) */
+  tool?: PenTool;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const writer = useRef<HanziWriterType | null>(null);
@@ -222,7 +227,23 @@ function WriteBox({
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
+  const erasing = useRef<number | null>(null);
+  const latestStrokes = useRef(strokes);
+  latestStrokes.current = strokes;
+  const eraseAt = (p: Pt) => {
+    const hits = hitStrokes(latestStrokes.current, p, eraserRadius(size));
+    if (!hits.length) return;
+    const first = Math.min(...hits);
+    const left = latestStrokes.current.filter((_, i) => !hits.includes(i));
+    latestStrokes.current = left;
+    setStrokes(left);
+    // 지운 획 뒤의 정자 부분은 번호가 밀리므로 풀어 준다
+    setNeat((all) => all.filter(([, b]) => b <= first));
+    changed.current(left.map((st) => st.map((q) => toData(size, q))));
+  };
+
   const finish = () => {
+    erasing.current = null;
     const l = live.current;
     live.current = null;
     setDrawing(null);
@@ -236,19 +257,28 @@ function WriteBox({
   };
 
   return (
-    <div className={`practice-box${trace ? " trace" : ""}`} style={{ width: size, height: size }} aria-label={`${char} 쓰기 칸`}>
+    <div className={`practice-box${trace ? " trace" : ""}${tool === "eraser" ? " erasing" : ""}`} style={{ width: size, height: size }} aria-label={`${char} 쓰기 칸`}>
       {trace && <div ref={box} className="practice-guide" />}
       <svg
         className="practice-ink"
         width={size}
         height={size}
         onPointerDown={(e) => {
-          if (live.current) return;
+          if (live.current || erasing.current !== null) return;
           (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+          if (tool === "eraser") {
+            erasing.current = e.pointerId;
+            eraseAt(point(e));
+            return;
+          }
           live.current = { pts: [point(e)], at: Date.now(), id: e.pointerId };
           setDrawing(live.current.pts);
         }}
         onPointerMove={(e) => {
+          if (erasing.current === e.pointerId) {
+            eraseAt(point(e));
+            return;
+          }
           const l = live.current;
           if (!l || l.id !== e.pointerId) return;
           l.pts = [...l.pts, point(e)];
@@ -372,6 +402,8 @@ export default function StrokeStage({
   const [mounted, setMounted] = useState<Record<StrokeMode, boolean>>({ order: true, practice: initialMode === "practice", trace: initialMode === "trace" });
   /** 맨 왼쪽에 보이는 칸 */
   const [first, setFirst] = useState(0);
+  /** 연필·지우개 (12/9 정민: 한곳에 모아 모든 칸에 같이 쓴다) */
+  const [tool, setTool] = useState<PenTool>("pen");
   const [rounds, setRounds] = useState({ practice: 0, trace: 0 });
   type WriteMode = "practice" | "trace";
   const ink = useRef<Record<WriteMode, Record<number, Pt[][]>>>({ practice: {}, trace: {} });
@@ -399,6 +431,7 @@ export default function StrokeStage({
     writers.current = chars.map(() => undefined);
     played.current = -1;
     setFirst(0);
+    setTool("pen");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
@@ -480,6 +513,7 @@ export default function StrokeStage({
                 char={c}
                 size={size}
                 trace={m === "trace"}
+                tool={tool}
                 onChange={(st) => {
                   ink.current[m][i] = st;
                   // 채점 뒤 다시 쓰면 그 글자 점수는 지운다
@@ -489,7 +523,11 @@ export default function StrokeStage({
             </div>
           ) : null,
         )}
-        {mode !== "order" && <span className="practice-result">{score === undefined ? " " : score === null ? "–" : `${score}%`}</span>}
+        {mode !== "order" && score !== undefined && (
+          <div className="cell-foot">
+            <span className="practice-result">{score === null ? "–" : `${score}%`}</span>
+          </div>
+        )}
       </div>
     );
   };
@@ -508,7 +546,8 @@ export default function StrokeStage({
       <p className="muted small stroke-hint">{HINT[mode]}</p>
       {mode !== "order" && (
         <div className="practice-bar">
-          <span className="small">{average !== null && chars.length > 1 ? `평균 ${average}%` : ""}</span>
+          <PenTools tool={tool} onChange={setTool} />
+          <span className="small practice-avg">{average !== null && chars.length > 1 ? `평균 ${average}%` : ""}</span>
           <div className="practice-actions">
             <button type="button" className="small" onClick={restart}>
               다시 쓰기

@@ -8,6 +8,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import WritePad from "@/components/write-pad";
+import PenTools from "@/components/pen-tools";
+import type { PenTool } from "@/lib/erase";
 import { writeBoxSize } from "@/lib/write-box";
 import CellStrip from "@/components/cell-strip";
 import { bestGuess, matchesTarget, recognize, warmRecognizer, type Stroke } from "@/lib/handwriting";
@@ -32,6 +34,8 @@ export default function WriteAnswer({
   const [strokes, setStrokes] = useState<Stroke[][]>(() => chars.map(() => []));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** 연필·지우개 (12/9 정민: 한곳에 모아 모든 칸에 같이 쓴다) */
+  const [tool, setTool] = useState<PenTool>("pen");
   const [similarity, setSimilarity] = useState<number | null>(null);
   const key = chars.join("");
 
@@ -84,21 +88,17 @@ export default function WriteAnswer({
               strokes={strokes[i] ?? []}
               disabled={!!graded || busy}
               label={`${i + 1}번째 글자 쓰는 칸`}
+              tool={tool}
               onChange={(s) => setStrokes((all) => all.map((x, j) => (j === i ? s : x)))}
             />
-            {!graded && (
-              <button
-                type="button"
-                className="small write-clear"
-                disabled={busy || !strokes[i]?.length}
-                onClick={() => setStrokes((all) => all.map((x, j) => (j === i ? [] : x)))}
-              >
-                지우기
-              </button>
-            )}
           </div>
         )}
       />
+      {!graded && (
+        <div className="pen-row">
+          <PenTools disabled={busy} tool={tool} onChange={setTool} />
+        </div>
+      )}
       {failed && <div className="error">글씨 인식을 불러오지 못했습니다. 다시 눌러 주십시오.</div>}
       {graded ? (
         <p className="write-guess muted">

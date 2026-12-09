@@ -11,6 +11,17 @@ export function PencilIcon() {
   );
 }
 
+/** 지우개 (쓰기 칸 도구) */
+export function EraserIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8.5 20H20" />
+      <path d="M3.8 14.7l9.9-9.9a2 2 0 0 1 2.8 0l3.7 3.7a2 2 0 0 1 0 2.8L12 19.5a2 2 0 0 1-1.4.5H8.9a2 2 0 0 1-1.4-.6l-3.7-3.7a1 1 0 0 1 0-1z" />
+      <path d="M9 9.5l6.5 6.5" />
+    </svg>
+  );
+}
+
 export function TrashIcon() {
   return (
     <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
