@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSettings } from "@/components/use-settings";
 
 // 탭 아이콘 (선 그림): 번개, 노트(X 표시), 집, 책, 두 사람. 21절: 홈을 가운데에 두고 5개
 const TABS = [
@@ -14,9 +15,12 @@ const TABS = [
 
 export default function TabBar() {
   const path = usePathname();
+  const [settings] = useSettings();
+  // 12/9 정민: 오른손잡이는 퀴즈·오답노트가 오른쪽이 편하다 (설정에서 바꿈). 묶음 안 순서는 그대로
+  const tabs = settings.tabHand === "right" ? [TABS[3], TABS[4], TABS[2], TABS[0], TABS[1]] : TABS;
   return (
     <nav className="tabbar">
-      {TABS.map((t) => {
+      {tabs.map((t) => {
         const active = t.href === "/" ? path === "/" : path.startsWith(t.href);
         return (
           <Link key={t.href} href={t.href} className={`tab${active ? " active" : ""}${t.href === "/" ? " tab-home" : ""}`}>

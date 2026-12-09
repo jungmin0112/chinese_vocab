@@ -5,17 +5,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-context";
 import { quizCounts } from "@/components/quiz-status";
+import { DIRECTION_LABELS } from "@/lib/quiz";
 import { useNow } from "@/components/use-now";
-import { askedToday, isDue, todayKst } from "@/lib/review";
+import { askedToday, isDue, MAX_QUESTIONS, todayKst } from "@/lib/review";
 import type { Direction, Word } from "@/lib/types";
 import LoadFailed from "@/components/load-failed";
 import { directionsOfSlots, loadTableDirections } from "@/lib/session-store";
-import { slotsSummary } from "@/components/direction-slots";
 import { useSettings } from "@/components/use-settings";
 import StreakBadge from "@/components/streak-badge";
 import RankPreview from "@/components/rank-preview";
 import Avatar from "@/components/avatar";
-import { TodayCard, TodayWords } from "@/components/home-today";
+import { TodayWords } from "@/components/home-today";
 
 
 /**
@@ -34,7 +34,7 @@ function todaysWords(words: Word[], directions: Direction[], now: Date): Word[] 
 }
 
 export default function Home() {
-  const { words, loaded, loadError, reload, startQuiz, profile, studyDays } = useApp();
+  const { words, loaded, loadError, reload, startQuiz, profile } = useApp();
   const router = useRouter();
   const now = useNow();
   const [busy, setBusy] = useState(false);
@@ -55,39 +55,48 @@ export default function Home() {
 
   const today = todaysWords(words, tableDirections, now);
 
-  // 12/9 정민 최종 시안 F: 프로필·불꽃·톱니바퀴 줄, 오늘의 학습 카드, 친구 랭킹 단상, 오늘의 단어 카드
+  // 12/9 정민 시안 C: 프로필·제목·불꽃·톱니 한 줄, 초록 카드, 버튼 3개 한 줄, 친구 랭킹 단상, 오늘의 단어 목록
   return (
     <>
       <div className="home-top">
-        {profile ? (
+        {profile && (
           <Link href="/profile" className="home-avatar" aria-label="내 프로필">
-            <Avatar userId={profile.userId} profile={profile} size={40} />
+            <Avatar userId={profile.userId} profile={profile} size={38} />
           </Link>
-        ) : (
-          <span className="home-avatar" />
         )}
+        <h1 className="home-title">중국어 단어장</h1>
         <StreakBadge />
       </div>
-      <h1 className="home-title">오늘의 학습</h1>
       {!loaded ? (
         <p className="muted">불러오는 중…</p>
       ) : loadError ? (
         <LoadFailed onRetry={reload} />
       ) : (
         <>
-          <TodayCard
-            bar={settings.homeBar}
-            stats={settings.homeStats}
-            words={words}
-            directions={homeDirections}
-            now={now}
-            counts={counts}
-            todayWords={today.length}
-            studyDays={studyDays}
-            summary={slotsSummary(settings.homeSlots, homeDirections.length)}
-            busy={busy}
-            onStart={() => start("basic")}
-          />
+          <div className="home-card">
+            <div className="home-card-main">
+              <span className="home-card-label">지금 풀 수 있는 단어</span>
+              <span className="home-card-big">
+                <b>{counts.total}</b>개
+              </span>
+            </div>
+            <span className="home-card-side">
+              신규 {counts.fresh}개{counts.upcoming > 0 && <> · 곧 {counts.upcoming}개</>}
+              <br />
+              {homeDirections.length === 1 ? DIRECTION_LABELS[homeDirections[0]] : `${homeDirections.length}방향 섞기`} · 최대 {MAX_QUESTIONS}문제
+            </span>
+          </div>
+          <div className="home-actions">
+            <button className="primary" disabled={busy || counts.total === 0} onClick={() => start("basic")}>
+              기본 퀴즈
+            </button>
+            <button disabled={busy || counts.fresh === 0} onClick={() => start("new")}>
+              신규 단어
+            </button>
+            <Link href="/words" className="button">
+              단어 보기
+            </Link>
+          </div>
           <RankPreview />
           <TodayWords
             words={today}
