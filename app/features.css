@@ -473,3 +473,85 @@ button.pager-dot {
 }
 button.pager-dot.on { width: 34px; background: var(--fg); }
 button.pager-dot:active { transform: none; }
+
+/* ---------- 소셜: 친구·랭킹 (설계문서 21절 ②) ---------- */
+.tabbar .tab { font-size: 13px; }
+.social-tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 16px; }
+button.social-tab {
+  flex: 1; background: none; border: none; box-shadow: none; border-radius: 0; min-height: 0;
+  padding: 10px 0; font-family: var(--round); font-size: 18px; color: var(--muted);
+  border-bottom: 3px solid transparent; margin-bottom: -2px; position: relative;
+}
+button.social-tab.on { color: var(--accent); border-bottom-color: var(--accent); background: none; }
+.tab-badge {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 4px;
+  border-radius: 10px; background: var(--danger); color: #fff; font-size: 12px; vertical-align: 2px;
+}
+.seg { display: flex; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; }
+.seg button { flex: 1; border: none; border-radius: 0; box-shadow: none; min-height: 0; padding: 9px 0; font-size: 16px; background: none; }
+.seg button.on { background: var(--accent); color: #fff; }
+.period-chips { margin-top: 12px; }
+.rank-hint { margin: 4px 0 8px; }
+
+.rank-board { margin-top: 8px; }
+.podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; padding-top: 8px; }
+.podium-col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.podium-person { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 8px; min-width: 0; width: 100%; }
+.podium-name { font-family: var(--round); font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium-value { font-family: var(--round); font-size: 18px; color: var(--fg); }
+.podium-value small, .rank-value small { font-size: 12px; color: var(--muted); margin-left: 2px; }
+.podium-step {
+  width: 100%; display: grid; place-items: start center; padding-top: 8px; border-radius: 14px 14px 0 0;
+  font-family: var(--round); color: #fff;
+}
+.podium-step b { font-weight: 400; font-size: 26px; }
+.p1 .podium-step { height: 96px; background: #ffc800; box-shadow: inset 0 -6px 0 #e0a800; }
+.p2 .podium-step { height: 70px; background: #b8c2cc; box-shadow: inset 0 -6px 0 #9aa5b0; }
+.p3 .podium-step { height: 52px; background: #e08b4a; box-shadow: inset 0 -6px 0 #c26f30; }
+.podium-col.empty .podium-step { display: none; }
+.p1 .avatar { box-shadow: 0 0 0 3px #ffc800; }
+.podium-col.me .podium-name { color: var(--accent); }
+
+.rank-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--line); }
+.rank-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid var(--line);
+  opacity: calc(1 - var(--fade, 0) * 0.65); filter: blur(calc(var(--fade, 0) * 1.6px));
+}
+.rank-no { width: 26px; text-align: center; font-family: var(--round); font-size: 18px; color: var(--muted); }
+.rank-name { flex: 1; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-value { font-family: var(--round); font-size: 17px; }
+.rank-row.me { background: #ddf4ff; border-radius: 12px; opacity: 1; filter: none; }
+.rank-row.me .rank-name { font-weight: 700; }
+.rank-row.pinned { margin-top: 10px; border: 2px solid var(--accent); }
+[data-theme="dark"] .rank-row.me { background: #14303f; }
+
+button.my-code {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%;
+  border: 2px dashed var(--line); border-radius: 18px; padding: 12px; background: none; box-shadow: none;
+}
+.my-code b { font-family: var(--round); font-weight: 400; font-size: 26px; letter-spacing: 0.08em; color: var(--fg); }
+.code-find { display: flex; gap: 8px; }
+.code-find input { flex: 1; min-width: 0; font-size: 18px; letter-spacing: 0.06em; }
+.code-find button { flex: none; padding: 0 18px; }
+.friend-list { list-style: none; margin: 0; padding: 0; }
+.friend-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.friend-row.found { margin-top: 10px; border: 2px solid var(--accent); border-radius: 16px; padding: 10px 12px; }
+.friend-name { flex: 1; min-width: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-row button { flex: none; min-height: 0; padding: 8px 14px; font-size: 15px; margin: 0; width: auto; }
+.friend-row button.link { padding: 8px 4px; color: var(--muted); }
+.class-soon { border: 2px dashed var(--line); border-radius: 20px; padding: 18px; }
+.class-soon p { margin: 0 0 10px; line-height: 1.5; }
+
+a.rank-preview {
+  display: flex; flex-direction: column; gap: 8px; margin-top: 22px; padding: 14px 16px;
+  border: 2px solid var(--line); border-radius: 20px; text-decoration: none; color: var(--fg);
+}
+a.rank-preview.empty-pre { flex-direction: row; justify-content: space-between; color: var(--muted); }
+.rp-title { font-family: var(--round); font-size: 18px; }
+.rp-top { display: flex; gap: 10px; }
+.rp-person { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.rp-rank { font-family: var(--round); color: var(--muted); }
+.rp-name { min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-person.me .rp-name { color: var(--accent); font-weight: 700; }
+.rp-me { font-size: 14px; color: var(--muted); }
+.rp-me b { color: var(--accent); font-family: var(--round); font-weight: 400; font-size: 17px; }

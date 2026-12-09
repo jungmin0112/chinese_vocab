@@ -14,6 +14,7 @@ import { directionsOfSlots, loadTableDirections } from "@/lib/session-store";
 import { slotsSummary } from "@/components/direction-slots";
 import { useSettings } from "@/components/use-settings";
 import StreakBadge from "@/components/streak-badge";
+import RankPreview from "@/components/rank-preview";
 
 
 /**
@@ -74,6 +75,7 @@ export default function Home() {
               단어 보기
             </Link>
           </div>
+          <RankPreview />
           <h2>오늘의 단어</h2>
           <WordTable
             words={todaysWords(words, tableDirections, now)}
