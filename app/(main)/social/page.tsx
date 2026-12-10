@@ -1,10 +1,10 @@
 "use client";
 
 /** 소셜 탭 (설계문서 21절 ②): 위 탭 [랭킹] [친구] [반]. */
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "@/components/app-context";
 import Avatar from "@/components/avatar";
+import ClassPanel from "@/components/class-panel";
 import RankingBoard from "@/components/ranking-board";
 import { vibrate } from "@/lib/haptics";
 import type { PublicProfile } from "@/lib/profile";
@@ -321,21 +321,5 @@ function FriendsPanel({ friends, reload, myCode }: { friends: Friend[] | null; r
         </>
       )}
     </>
-  );
-}
-
-/* ---------- 반 (③에서 채운다) ---------- */
-
-function ClassPanel() {
-  return (
-    <div className="class-soon">
-      <p>
-        <b>수업반 기능은 다음 단계에서 열립니다.</b>
-      </p>
-      <p className="muted">선생님께 받은 입장 코드와 비밀번호로 수업반에 등록하면, 같은 반 랭킹과 과제·시험이 이곳에 보입니다.</p>
-      <Link href="/profile" className="button">
-        내 프로필 보기
-      </Link>
-    </div>
   );
 }
