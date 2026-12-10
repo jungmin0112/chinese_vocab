@@ -549,8 +549,6 @@ button.my-code {
 .friend-name { flex: 1; min-width: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friend-row button { flex: none; min-height: 0; padding: 8px 14px; font-size: 15px; margin: 0; width: auto; }
 .friend-row button.link { padding: 8px 4px; color: var(--muted); }
-.class-soon { border: 2px dashed var(--line); border-radius: 20px; padding: 18px; }
-.class-soon p { margin: 0 0 10px; line-height: 1.5; }
 
 a.rank-preview {
   display: flex; flex-direction: column; gap: 8px; margin-top: 22px; padding: 14px 16px;
@@ -652,3 +650,29 @@ button.today-row:active:not(:disabled) { transform: none; box-shadow: none; back
 .to-home .home-circle { margin-top: 0; background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-dark); color: #fff; width: 54px; height: 54px; }
 .to-home .home-circle .tab-icon { fill: none; width: 28px; height: 28px; }
 button.to-reset { margin: 12px 0 0; padding: 4px 0; font-size: 14px; }
+
+/* 수업반 (설계문서 21절 ③ 1단계) */
+.class-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px;
+  border: 2px solid var(--line); border-radius: 20px; text-align: center;
+}
+.class-card-name { font-family: var(--round); font-weight: 400; font-size: 26px; color: var(--fg); }
+.class-card-me { margin-top: 4px; font-size: 16px; }
+.class-note { margin: 12px 0 10px; line-height: 1.5; }
+button.class-edit-link { display: block; margin: 4px auto 0; padding: 8px 4px; color: var(--muted); font-size: 14px; }
+.class-form label input { width: 100%; }
+.class-form-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.class-chips { flex-wrap: wrap; }
+.roster-item { border-bottom: 1px solid var(--line); }
+button.roster-row {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; margin: 0; padding: 10px 2px; min-height: 0;
+  border: none; border-radius: 0; box-shadow: none; background: none; text-align: left; font-size: 15px;
+}
+.roster-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.roster-name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-stats { font-size: 14px; color: var(--fg); }
+.roster-wrong { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.roster-chip { padding: 1px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+.roster-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 2px 12px 54px; }
+.roster-actions button { flex: none; width: auto; min-height: 0; margin: 0; padding: 8px 12px; font-size: 14px; }
+.roster-actions button.armed { border-color: var(--fg); font-weight: 700; }

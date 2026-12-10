@@ -216,7 +216,8 @@ function createFakeSocialDb(): SocialDb {
       const today = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
       const sums = correctSums(days, today);
       const mine = period === "streak" ? streakOf(days, today).count : sums[period];
-      const others = scope === "class" ? [] : FAKE_PEOPLE.filter((p) => s[p.userId] === "friend");
+      const mates = scope === "class" ? (await import("./classes")).fakeClassmates() : [];
+      const others = scope === "class" ? FAKE_PEOPLE.filter((p) => mates.includes(p.userId)) : FAKE_PEOPLE.filter((p) => s[p.userId] === "friend");
       const rows: RankEntry[] = others.map((p) => ({ ...strip(p), value: p.stats[period] }));
       if (me) rows.push({ ...me, value: mine });
       else rows.push({ userId: FAKE_USER.id, nickname: "나", avatarKind: "none", avatarIcon: null, avatarUrl: null, value: mine });

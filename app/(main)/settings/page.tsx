@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { getBoardDb } from "@/lib/board";
 import { vibrate } from "@/lib/haptics";
 import { useApp } from "@/components/app-context";
 import Avatar from "@/components/avatar";
@@ -22,6 +23,14 @@ export default function SettingsPage() {
   const [tableDirections, setTableDirections] = useTableDirections();
   // 설정 초기화: 한 번 누르면 확인 문구, 4초 안에 한 번 더 누르면 처음 값으로 되돌린다.
   const [reset, setReset] = useState<"idle" | "armed" | "done">("idle");
+  // 관리자(정민)에게만 [선생님 지정] 줄을 보인다
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    getBoardDb()
+      .isAdmin()
+      .then(setAdmin)
+      .catch(() => setAdmin(false));
+  }, []);
   useEffect(() => {
     if (reset === "idle") return;
     const t = setTimeout(() => setReset("idle"), 4000);
@@ -85,6 +94,17 @@ export default function SettingsPage() {
               </span>
             </span>
           </button>
+          {admin && (
+            <Link href="/settings/teachers" className="set-row">
+              <span className="set-icon" style={{ background: "#8e8e93" }} aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 4 2 9l10 5 10-5z" /><path d="M6 11v5c3 2 9 2 12 0v-5" /></svg>
+              </span>
+              <span className="set-text">
+                <span>선생님 지정</span>
+                <span className="set-sub">관리자 전용 · 이메일로 선생님 지정</span>
+              </span>
+            </Link>
+          )}
           <Link href="/board" className="set-row">
             <span className="set-icon" style={{ background: "#8e8e93" }} aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M5 5h14v10H10l-4 4v-4H5z" /><path d="M9 9h6M9 12h4" /></svg>
